@@ -10,11 +10,12 @@
 #define ATC_THRESHOLD 60
 
 /* 原文件中还有一个 static char A_T_C(int8_t analog_x, int8_t analog_y)：
-   它把摇杆模拟量映射为 'A'..'I' 九个方向字符，但全工程无任何调用点，
-   属于重构后遗留的死代码（保留会产生 -Wunused-function 警告）。
-   为保持框架整洁已删除；若后续需要"摇杆方向→字符"的映射，
-   可从 mcu/_reference_v12/RosRobotControllerM4-armclang/Hiwonder/System/gampad_handle.c 取回。
-   ATC_THRESHOLD 宏暂时保留，供上述映射恢复时使用。 */
+   它把摇杆模拟量映射为 'A'..'I' 九个方向字符（以 ATC_THRESHOLD 作为归中阈值），
+   但全工程无任何调用点，属于重构后遗留的死代码——保留会产生
+   -Wunused-function 警告，与框架"零告警"目标冲突，故已删除。
+   注意：原始参考工程目录已按指示移除，该函数源码不再可取回；
+   若后续需要"摇杆方向 -> 字符"的映射，需按上述语义重新实现，并复用
+   ATC_THRESHOLD 作为归中阈值以保持手感一致。 */
 
 
 void USBH_HID_EventCallback(USBH_HandleTypeDef *phost)

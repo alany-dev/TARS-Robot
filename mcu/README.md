@@ -1,7 +1,8 @@
 # RosRobotControllerM4 · MCU 固件框架（v1.2 板卡）
 
-STM32F407VET6 主控的机器人控制器基础框架。由 `_reference_v12` 官方工程迁移整理而来，
-构建体系为 **STM32CubeMX 标准 CMake**（ARM GCC），`.ioc` 保持可用。
+STM32F407VET6 主控的机器人控制器基础框架。由 v1.2 官方工程迁移整理而来
+（原始参考目录已在迁移验证完成后移除），构建体系为
+**STM32CubeMX 标准 CMake**（ARM GCC），`.ioc` 保持可用。
 
 本目录当前是**可构建、零告警的框架基线**，业务逻辑在此基础上补充。
 真机运行验证尚未完成，见 `docs/workflow/audit/MCU-V12-001.md` §8。
