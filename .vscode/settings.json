@@ -1,0 +1,4 @@
+{
+    "cmake.sourceDirectory": "E:/Cpp_Projects/TARS-Robot/mcu",
+    "stm32flash.buildDir": "mcu/build/Debug"
+}

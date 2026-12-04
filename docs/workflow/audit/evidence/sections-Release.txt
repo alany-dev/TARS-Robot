@@ -1,0 +1,55 @@
+﻿
+build\Release\RosRobotControllerM4.elf:     file format elf32-littlearm
+
+Sections:
+Idx Name          Size      VMA       LMA       File off  Algn
+  0 .isr_vector   00000188  08000000  08000000  00001000  2**0
+                  CONTENTS, ALLOC, LOAD, READONLY, DATA
+  1 .text         0000e7fc  08000190  08000190  00001190  2**4
+                  CONTENTS, ALLOC, LOAD, READONLY, CODE
+  2 .rodata       000005c0  0800e98c  0800e98c  0000f98c  2**2
+                  CONTENTS, ALLOC, LOAD, READONLY, DATA
+  3 .ARM.extab    00000000  0800ef4c  0800ef4c  000100a4  2**0
+                  CONTENTS, READONLY
+  4 .ARM          00000008  0800ef4c  0800ef4c  0000ff4c  2**2
+                  CONTENTS, ALLOC, LOAD, READONLY, DATA
+  5 .preinit_array 00000000  0800ef54  0800ef54  000100a4  2**0
+                  CONTENTS, ALLOC, LOAD, DATA
+  6 .init_array   00000004  0800ef54  0800ef54  0000ff54  2**2
+                  CONTENTS, ALLOC, LOAD, READONLY, DATA
+  7 .fini_array   00000004  0800ef58  0800ef58  0000ff58  2**2
+                  CONTENTS, ALLOC, LOAD, READONLY, DATA
+  8 .ccmram       00000000  10000000  10000000  000100a4  2**0
+                  CONTENTS
+  9 .data         000000a4  20000000  0800ef5c  00010000  2**2
+                  CONTENTS, ALLOC, LOAD, DATA
+ 10 .tdata        00000000  200000a4  200000a4  000100a4  2**2
+                  CONTENTS, ALLOC, LOAD, DATA, THREAD_LOCAL
+ 11 .tbss         00000000  200000a4  200000a4  00000000  2**2
+                  ALLOC, THREAD_LOCAL
+ 12 .bss          000177c8  200000a4  0800f000  000100a4  2**2
+                  ALLOC
+ 13 ._user_heap_stack 00000804  2001786c  0800f000  0001086c  2**0
+                  ALLOC
+ 14 .ARM.attributes 00000030  00000000  00000000  000100a4  2**0
+                  CONTENTS, READONLY
+ 15 .comment      00000043  00000000  00000000  000100d4  2**0
+                  CONTENTS, READONLY
+ 16 .debug_frame  00000bcc  00000000  00000000  00010118  2**2
+                  CONTENTS, READONLY, DEBUGGING, OCTETS
+ 17 .debug_info   000116ee  00000000  00000000  00010ce4  2**0
+                  CONTENTS, READONLY, DEBUGGING, OCTETS
+ 18 .debug_abbrev 000041ef  00000000  00000000  000223d2  2**0
+                  CONTENTS, READONLY, DEBUGGING, OCTETS
+ 19 .debug_loclists 00002668  00000000  00000000  000265c1  2**0
+                  CONTENTS, READONLY, DEBUGGING, OCTETS
+ 20 .debug_aranges 000005e0  00000000  00000000  00028c30  2**3
+                  CONTENTS, READONLY, DEBUGGING, OCTETS
+ 21 .debug_rnglists 000004b9  00000000  00000000  00029210  2**0
+                  CONTENTS, READONLY, DEBUGGING, OCTETS
+ 22 .debug_line   000066bd  00000000  00000000  000296c9  2**0
+                  CONTENTS, READONLY, DEBUGGING, OCTETS
+ 23 .debug_str    00001c72  00000000  00000000  0002fd86  2**0
+                  CONTENTS, READONLY, DEBUGGING, OCTETS
+ 24 .debug_line_str 000000e7  00000000  00000000  000319f8  2**0
+                  CONTENTS, READONLY, DEBUGGING, OCTETS

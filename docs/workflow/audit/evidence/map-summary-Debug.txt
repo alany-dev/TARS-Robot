@@ -1,0 +1,14 @@
+﻿=== Memory Configuration (Debug) ===
+> Memory Configuration
+  
+  Name             Origin             Length             Attributes
+  RAM              0x20000000         0x00020000         xrw
+  CCMRAM           0x10000000         0x00010000         xrw
+  FLASH            0x08000000         0x00080000         xr
+  *default*        0x00000000         0xffffffff
+=== Archive member included / discarded lines: 1
+=== .ccmram / .ccm sections ===
+                0x0801a708                        _siccmram = LOADADDR (.ccmram)
+.ccmram         0x10000000        0x0 load address 0x0801a708
+ *(.ccmram)
+ *(.ccmram*)

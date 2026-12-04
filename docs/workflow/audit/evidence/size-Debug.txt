@@ -1,0 +1,2 @@
+﻿   text	   data	    bss	    dec	    hex	filename
+ 108384	    164	  98260	 206808	  327d8	build\Debug\RosRobotControllerM4.elf

@@ -1,0 +1,16 @@
+﻿
+0800310c T __io_getchar
+080030e8 T __io_putchar
+20020000 R _estack
+0800298c W _read
+08002950 T _sbrk
+080029a8 W _write
+08000000 R g_pfnVectors
+2000187c B lwmem_ram
+20000000 D lwmem_regions
+080029dc W Reset_Handler
+08005c4c T SystemInit
+08001440 T vApplicationMallocFailedHook
+08001444 T vApplicationStackOverflowHook
+
+
