@@ -1,0 +1,17 @@
+# CubeMX/CMake build output
+build/
+cmake-build-*/
+*.elf
+*.hex
+*.bin
+*.map
+*.lst
+
+# 主机侧单元测试（mcu/tests/host）的构建目录与可执行文件。
+# 这些是开发机（x86）产物，与固件无关，不进版本库。
+tests/host/build/
+tests/host/*.exe
+
+# IDE and generated intermediate files
+.vscode/
+.idea/
