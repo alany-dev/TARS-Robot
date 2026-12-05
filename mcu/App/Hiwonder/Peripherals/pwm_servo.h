@@ -27,6 +27,11 @@ struct PWMServoObject {
     int current_duty; /**< @brief 当前脉宽 */
     int duty_raw;     /**< @brief 机器脉宽，最终写入定时器的脉宽，包含了offset， == current_duty + offset */
 
+    /* 单路可用脉宽范围，由移植层按实车标定结果填入（见 Portings/servo_param.h）。
+     * 默认 500..2500 是舵机通用极限，不代表这一路的机械结构允许走这么远。 */
+    int min_duty;     /**< @brief 本路允许的最小脉宽 */
+    int max_duty;     /**< @brief 本路允许的最大脉宽 */
+
     /* 速度控制需要的变量 */
     uint32_t duration;    /**< @brief 舵机从当前角度运动到指定角度的时间，也就是控制速度 单位:ms */
     float duty_inc; /**< @brief 每次位置更新的脉宽增量 */
@@ -54,11 +59,24 @@ void pwm_servo_object_init(PWMServoObjectTypeDef *object);
 void pwm_servo_duty_compare(PWMServoObjectTypeDef *self);
 
 /**
+ * @brief 设置本路舵机的可用脉宽范围
+ * @details 由移植层按实车标定结果调用（见 Portings/servo_param.h）。
+ *          驱动内部只保证不越过舵机通用极限 500~2500，具体这一路能走多远由本函数决定。
+ *          传入非法区间（min >= max）时保持原量程不变。
+ * @param self 需要设置的舵机对象指针
+ * @param min_duty 本路允许的最小脉宽，单位 us
+ * @param max_duty 本路允许的最大脉宽，单位 us
+ * @retval None.
+*/
+void pwm_servo_set_range(PWMServoObjectTypeDef *self, int min_duty, int max_duty);
+
+/**
  * @brief 设置舵机角度
  * @detials 用于设置舵机的角度，实际只是设置舵机对象的几个内部变量，不会马上实际控制舵机，实际控制舵机是由 pwm_servo_duty_compare来计算并控制
  * @param self 需要控制的舵机对象指针
- * @param 舵机新的脉宽 500~2500间的一个整数值
- * @param None.
+ * @param duty 舵机新的脉宽，会被夹到本路量程 [min_duty, max_duty] 内
+ * @param duration 运动时间
+ * @retval None.
 */
 void pwm_servo_set_position (PWMServoObjectTypeDef *self, uint32_t duty, uint32_t duration);
 

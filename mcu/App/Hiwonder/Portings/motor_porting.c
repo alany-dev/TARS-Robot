@@ -2,9 +2,15 @@
 #include "tim.h"
 #include "lwmem_porting.h"
 #include "motors_param.h"
+#include "motor_param.h"
 
 /* 全局变量 */
 EncoderMotorObjectTypeDef *motors[4];
+
+/* 每路编码器方向系数，数据来源见 motor_param.h 的文件头说明 */
+static const int8_t motor_encoder_dir[4] = {
+    MOTOR1_ENCODER_DIR, MOTOR2_ENCODER_DIR, MOTOR3_ENCODER_DIR, MOTOR4_ENCODER_DIR
+};
 /* static void packet_handler(struct PacketRawFrame *frame); */
 
 static void motor1_set_pulse(EncoderMotorObjectTypeDef *self, int speed);
@@ -52,6 +58,7 @@ void motors_init(void)
         motors[i]->pid_controller.kp = MOTOR_DEFAULT_PID_KP;
         motors[i]->pid_controller.ki = MOTOR_DEFAULT_PID_KI;
         motors[i]->pid_controller.kd = MOTOR_DEFAULT_PID_KD;
+        motors[i]->encoder_dir = motor_encoder_dir[i]; /* 实测方向，见 motor_param.h */
     }
 
     /* 马达 1 */

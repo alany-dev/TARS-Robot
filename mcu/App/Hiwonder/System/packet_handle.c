@@ -4,6 +4,7 @@
 #include "buzzer.h"
 #include "serial_servo.h"
 #include "packet_reports.h"
+#include "motor_param.h"
 
 
 #pragma pack(1)
@@ -290,7 +291,7 @@ static void packet_pwm_servo_handle(struct PacketRawFrame *frame)
         case 0x01: {    //多个舵机控制
             PWMServoSetMultiPositionCommandTypeDef *cmd = (PWMServoSetMultiPositionCommandTypeDef *)frame->data_and_checksum;
             for(int i = 0; i < cmd->servo_num; ++i) {
-                if(cmd->elements[i].servo_id <= 4) {
+                if(cmd->elements[i].servo_id >= 1 && cmd->elements[i].servo_id <= 4) {
                     /* 第二个参数是 duration（ms），不能拿 pulse 顶替：
                      * pwm_servo_set_position() 会把 duration 钳在 20..30000，
                      * 传 pulse 会让 1500us 变成 1500ms 的缓动，动作看起来"卡顿、慢半拍"。 */
@@ -302,15 +303,15 @@ static void packet_pwm_servo_handle(struct PacketRawFrame *frame)
         case 0x03: {    //单个舵机控制
             PWM_ServoSetPositionCommandTypeDef *cmd = (PWM_ServoSetPositionCommandTypeDef *)frame->data_and_checksum;
             //上位机从1号舵机开始
-            if(cmd->servo_id <= 4) {
+            if(cmd->servo_id >= 1 && cmd->servo_id <= 4) {
                 pwm_servo_set_position( pwm_servos[cmd->servo_id - 1], cmd->pulse, cmd->duration );
             }
             break;
         }
         case 0x05: { // 读取舵机当前位置
             PWM_ServoCommandTypeDef *cmd = (PWM_ServoCommandTypeDef*)frame->data_and_checksum;
-            if(cmd->servo_id <= 4) {
-                uint16_t pulse = pwm_servos[cmd->servo_id - 1]->current_duty;
+            if(cmd->servo_id >= 1 && cmd->servo_id <= 4) {
+                uint16_t pulse = (uint16_t)pwm_servos[cmd->servo_id - 1]->current_duty;
                 PacketReportPWMServoTypeDef report;
                 report.servo_id = cmd->servo_id;
                 report.sub_command = cmd->cmd;
@@ -321,14 +322,14 @@ static void packet_pwm_servo_handle(struct PacketRawFrame *frame)
         }
         case 0x07: { // 设置舵机偏差
             PWM_ServoCommandTypeDef *cmd = (PWM_ServoCommandTypeDef*)frame->data_and_checksum;
-            if(cmd->servo_id <= 4) {
+            if(cmd->servo_id >= 1 && cmd->servo_id <= 4) {
                 pwm_servo_set_offset(pwm_servos[cmd->servo_id - 1], ((int)((int8_t)cmd->args[0])));
             }
             break;
         }
         case 0x09: { // 读取舵机偏差
             PWM_ServoCommandTypeDef *cmd = (PWM_ServoCommandTypeDef*)frame->data_and_checksum;
-            if(cmd->servo_id <= 4) {
+            if(cmd->servo_id >= 1 && cmd->servo_id <= 4) {
                 int offset = pwm_servos[cmd->servo_id - 1]->offset;
                 PacketReportPWMServoTypeDef report;
                 report.servo_id = cmd->servo_id;
@@ -355,25 +356,35 @@ static void packet_motor_handle(struct PacketRawFrame *frame)
     switch(frame->data_and_checksum[0]) {
         case 0: {
             MotorSingalCtrlCommandTypeDef *mscc = (MotorSingalCtrlCommandTypeDef *)frame->data_and_checksum;
-            motors[mscc->motor_id]->pid_controller.set_point = mscc->speed;
+            /* 用 encoder_motor_set_speed 而不是直接写 set_point：
+             * 前者会按 rps_limit 限幅。绕过它的话，上位机发一个大速度就能让
+             * PID 疯狂积分、PWM 顶到 100% 打齿轮（原来四个分支都是直接写 set_point）。 */
+            if(mscc->motor_id < MOTOR_USED_COUNT) {
+                encoder_motor_set_speed(motors[mscc->motor_id], mscc->speed);
+            }
             break;
         }
         case 1: {
             MotorMutilCtrlCommandTypeDef *mmcc = NULL;
             mmcc = (MotorMutilCtrlCommandTypeDef *)frame->data_and_checksum;
             for(int i = 0; i < mmcc->motor_num; ++i) {
-                motors[mmcc->element[i].motor_id]->pid_controller.set_point = mmcc->element[i].speed;
+                if(mmcc->element[i].motor_id >= MOTOR_USED_COUNT) {
+                    continue; /* 越界或未使用的口，忽略而不是踩到 motors[] 之外的内存 */
+                }
+                encoder_motor_set_speed(motors[mmcc->element[i].motor_id], mmcc->element[i].speed);
             }
             break;
         }
         case 2:  {
             MotorSingalStopCommandTypeDef *mssc = (MotorSingalStopCommandTypeDef *)frame->data_and_checksum;
-            motors[mssc->motor_id]->pid_controller.set_point = 0;
+            if(mssc->motor_id < MOTOR_USED_COUNT) {
+                motors[mssc->motor_id]->pid_controller.set_point = 0;
+            }
             break;
         }
         case 3: {
             MotorMultiStopCommandTypeDef *mmsc = (MotorMultiStopCommandTypeDef *)frame->data_and_checksum;
-            for(int i = 0; i < 4; ++i) {
+            for(int i = 0; i < MOTOR_USED_COUNT; ++i) {
                 if(mmsc->motor_mask & (0x01 << i)) {
                     motors[i]->pid_controller.set_point = 0;
                 }

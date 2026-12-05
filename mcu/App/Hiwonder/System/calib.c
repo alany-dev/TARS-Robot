@@ -123,6 +123,11 @@ static void calib_servo_apply(uint8_t idx)
     }
     calib_servo_pulse[idx] = calib_clamp_int(calib_servo_pulse[idx],
                                              CALIB_SERVO_PULSE_MIN, CALIB_SERVO_PULSE_MAX);
+
+    /* 标定时必须放开这一路的量程到舵机通用极限 500..2500。
+     * 否则移植层已经按 servo_param.h 把量程收窄过，重新标定永远只能探到
+     * 旧表里的端点——第一次装错、或者换了舵机以后就再也找不回真实极限了。 */
+    pwm_servo_set_range(pwm_servos[idx], CALIB_SERVO_PULSE_MIN, CALIB_SERVO_PULSE_MAX);
     pwm_servo_set_position(pwm_servos[idx], (uint32_t)calib_servo_pulse[idx], CALIB_SERVO_ACTION_MS);
 
     if(calib_servo_pulse[idx] < calib_servo_min[idx]) calib_servo_min[idx] = calib_servo_pulse[idx];

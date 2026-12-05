@@ -24,6 +24,13 @@
 void encoder_update(EncoderMotorObjectTypeDef *self, float period, int64_t counter)
 {
     counter = counter + self->overflow_num * self->ticks_overflow; /* 总的计数值, 60000 根据实际设置的定时器溢出值 */
+
+    /* 把硬件方向翻译成车体方向：encoder_dir = +1 时 counter 增大即前进，-1 时相反。
+     * 只在这里翻转一次，下游（rps、counter、里程计）就都是统一语义。 */
+    if(self->encoder_dir < 0) {
+        counter = -counter;
+    }
+
     int delta_count = counter - self->counter;
     self->counter = counter; /* 存储新的计数值 */
     self->tps = (float)delta_count / period * 0.9f + self->tps * 0.1f; /* 计算脉冲频率 */
@@ -80,6 +87,7 @@ void encoder_motor_object_init(EncoderMotorObjectTypeDef *self)
     self->current_pulse = 0;
     self->ticks_overflow = 0;
     self->ticks_per_circle = 9999; /* 电机输出轴旋转一圈产生的计数个数, 根据电机实际情况填写 */
+    self->encoder_dir = 1; /* 默认不翻转，移植层按实测覆盖 */
     pid_controller_init(&self->pid_controller, 0, 0, 0);
 }
 
