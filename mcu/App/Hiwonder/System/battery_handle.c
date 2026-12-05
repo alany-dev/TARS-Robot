@@ -8,9 +8,6 @@
 float battery_volt = 0.0f; /* 电池电压全局变量, 单位 v */
 static uint16_t adc_value[2];
 
-extern osMessageQueueId_t bluetooth_tx_queueHandle; /* 蓝牙数据发送队列 */
-
-
 void battery_check_timer_callback(void *argument)
 {
     if(adc_value[0] != 0 && adc_value[0] != 4095) { /* 内部参考电压不能为0, 否则无法计算 */
@@ -24,19 +21,12 @@ void battery_check_timer_callback(void *argument)
     static int battery_report_count = 0;
     battery_report_count++;
 
-    if(battery_report_count > (int)(1 * 1000 / BATTERY_TASK_PERIOD)) { /* 定时发送蓝牙电压报告 */
+    if(battery_report_count > (int)(1 * 1000 / BATTERY_TASK_PERIOD)) { /* 定时向上位机上报电压 */
         battery_report_count = 0;
 		PacketReportBatteryVoltageTypeDef report;
 		report.sub_cmd = 0x04;
 		report.voltage = (int)(battery_volt + 0.5f);
         packet_transmit(&packet_controller, PACKET_FUNC_SYS, &report, sizeof(PacketReportBatteryVoltageTypeDef));
-
-#if  ENABLE_BLUETOOTH&&ENABLE_BLUETOOTH_BATTERY_REPORT
-        char msg[8];
-        sprintf(&msg[1], "V%dV", (int)(battery_volt + 0.5f)); /* 组织蓝牙电量消息 */
-        msg[0] = strlen(&msg[1]);
-        osMessageQueuePut(bluetooth_tx_queueHandle, msg, 0, 0); /* 压入发送队列 */
-#endif
     }
 
 #if ENABLE_BATTERY_LOW_ALARM

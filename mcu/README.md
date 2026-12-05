@@ -42,7 +42,7 @@ Release 同理，把 `Debug` 换成 `Release`。
 
 ### 主机侧单元测试（可选，不参与固件构建）
 
-纯逻辑模块（SBUS 解包、PID、校验和）有一套跑在开发机上的测试，用来在不接板子的情况下发现问题：
+纯逻辑模块（PID、校验和）有一套跑在开发机上的测试，用来在不接板子的情况下发现问题：
 
 ```bash
 cd mcu/tests/host
@@ -51,9 +51,9 @@ cmake --build build
 ./build/test_pure_logic.exe
 ```
 
-需要主机 gcc（如 `E:\omp_tools\mingw64\bin`）。测试**直接编译固件的真实源码**（`App/Hiwonder/Misc/{sbus.c,pid.c,checksum.c}`），不是复制一份实现，所以测的就是要烧进板子的那份代码。当前 385 项断言全绿。
+需要主机 gcc（如 `E:\omp_tools\mingw64\bin`）。测试**直接编译固件的真实源码**（`App/Hiwonder/Misc/{pid.c,checksum.c}`），不是复制一份实现，所以测的就是要烧进板子的那份代码。当前 314 项断言全绿。
 
-> 改动这三个模块后请顺手跑一次。本轮就是靠它抓出 PID 微分项系数错位（无论怎么编译都不会告警，但会让电机反向冲一下）。
+> 改动这两个模块后请顺手跑一次。当初就是靠它抓出 PID 微分项系数错位（无论怎么编译都不会告警，但会让电机反向冲一下）。
 
 ## 2. 目录结构
 
@@ -92,13 +92,12 @@ mcu/
 | 开关 | 默认 | 说明 |
 |---|---|---|
 | `ENABLE_IMU` | 1 | IMU 任务 |
-| `ENABLE_SBUS` | 1 | SBUS 遥控接收 |
-| `ENABLE_BLUETOOTH` | 1 | 蓝牙 |
-| `ENABLE_BLUETOOTH_BATTERY_REPORT` | 1 | 蓝牙电压上报 |
 | `ENABLE_BATTERY_LOW_ALARM` | 0 | 低压报警 |
 
-五个开关均已做过**双向构建验证**（取 0 / 取 1 都 `EXIT=0 / warnings=0`），
+两个开关均已做过**双向构建验证**（取 0 / 取 1 都 `EXIT=0 / warnings=0`），
 改开关不会引出隐藏的链接错误。详见 `docs/workflow/decisions.md` 决策 15。
+原有 `ENABLE_SBUS` / `ENABLE_BLUETOOTH` / `ENABLE_BLUETOOTH_BATTERY_REPORT`
+三个开关连同功能一起移除，见第 5 节。
 
 **显示**：SSD1306 128×64 单色 OLED，四线 SPI（SCK=PB13、MOSI=PC3、CS=PD12、
 DC=PD13、RES=PD14），驱动为 U8g2，唯一入口是 `Portings/u8g2_porting.c` 的
@@ -118,8 +117,11 @@ LVGL 7.11 GUI 已整体移除，工程里不再有第二套显示后端。
    顺序不能改（CCM 必须在普通 SRAM 之前，否则初始化失败）。`main.c` 的 `SysInit` 段
    已显式使能 CCM 数据 RAM 时钟，不依赖复位默认值。
 
-3. **`App/Hiwonder/Misc/` 下没有 `SBus.h`**，只有全小写的 `sbus.h`。大小写混写在
-   Windows 上能编过、在 Linux 上直接失败。
+3. **协议枚举与结构不能随手删。** `Misc/object.h` 的 `OBJECT_TYPE_ID_SBUS_STATUS` /
+   `OBJECT_TYPE_ID_GAMEPAD_STATUS` / `OBJECT_TYPE_ID_LVGL_UPDATE`、`Misc/packet.h` 的
+   `PACKET_FUNC_GAMEPAD` / `PACKET_FUNC_SBUS`、`Portings/packet_reports.h` 的两个同名
+   结构，对应功能都已移除，但**编号与结构体保留不删**——删掉会让后续枚举值整体位移，
+   上位机按旧协议解析就会错位。要复用时按注释接回去即可。
 
 4. **直接修改 `freertos.c` 而不改 `.ioc` 会被下次生成打回。** `freertos.c` 是 CubeMX
    生成层，任务/队列/定时器的定义全部由 `.ioc` 的 `FREERTOS.Tasks01` / `Queues01` /
@@ -130,13 +132,13 @@ LVGL 7.11 GUI 已整体移除，工程里不再有第二套显示后端。
 
 ## 5. 已知限制
 
-- **真机未验证**：无 v1.2 板卡与调试器。OLED 点亮、编码器方向、IMU 姿态、SBUS 接收
+- **真机未验证**：无 v1.2 板卡与调试器。OLED 点亮、编码器方向、IMU 姿态
   都需上板实测。
-- **RAM 余量紧**：74% 已用，剩约 33 KiB。FreeRTOS 20 KiB 堆当前约用 45%
-  （估算：7 个线程栈合计 7680 B，加队列、信号量、TCB 与控制块；移除 `gui_task`
-  的 6000 B 栈与 `lvgl_event_queue` 之前约 79%）。加大业务前先重算，或把大缓冲
-  挪进 CCMRAM（当前占用 0%）。改 `configTOTAL_HEAP_SIZE` 必须同步改 `.ioc`，
-  否则再生成会打回 20480。
+- **RAM 余量紧**：73% 已用，剩约 34 KiB。FreeRTOS 20 KiB 堆当前约用 40%
+  （估算：5 个线程栈合计 5120 B，加队列、信号量、TCB 与控制块；移除 `gui_task`
+  的 6000 B 栈、`lvgl_event_queue`、`sbus_rx_task` 与 `bluetooth_task` 之前约 79%）。
+  加大业务前先重算，或把大缓冲挪进 CCMRAM（当前占用 0%）。改
+  `configTOTAL_HEAP_SIZE` 必须同步改 `.ioc`，否则再生成会打回 20480。
 - **本机 CubeMX 为 6.18.1-RC2**，已用其重新生成工程（固件包 FW_F4 1.28.3）。再生成
   CMake 需 6.12+。
 - `Drivers/CMSIS/DSP` 与 `CMSIS/NN`（15 MB）构建零引用，保留未删。

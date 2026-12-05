@@ -136,9 +136,9 @@ int main(void)
   SystemClock_Config();
 
   /* USER CODE BEGIN SysInit */
-  /* 说明：UART5 / DMA1 / I2C2 的外设时钟已在各自的 HAL_xxx_MspInit() 中使能，
-     DMA1/DMA2 时钟也已由 MX_DMA_Init() 打开，此处不再重复使能，
-     避免与 CubeMX 再生成后的 MspInit 逻辑重复。 */
+  /* 说明：DMA1 / I2C2 / USART1 / USART3 / USART6 的外设时钟已在各自的
+     HAL_xxx_MspInit() 中使能，DMA1/DMA2 时钟也已由 MX_DMA_Init() 打开，
+     此处不再重复使能，避免与 CubeMX 再生成后的 MspInit 逻辑重复。 */
 
   /* CCM 数据 RAM 时钟使能（关键，勿删）
    *
@@ -173,8 +173,6 @@ int main(void)
   MX_TIM10_Init();
   MX_TIM11_Init();
   MX_I2C2_Init();
-  MX_UART5_Init();
-  MX_USART2_UART_Init();
   MX_USART3_UART_Init();
   MX_USART6_UART_Init();
   MX_TIM7_Init();
@@ -270,9 +268,6 @@ void SystemClock_Config(void)
   */
 static void MX_NVIC_Init(void)
 {
-  /* DMA1_Stream0_IRQn interrupt configuration */
-  HAL_NVIC_SetPriority(DMA1_Stream0_IRQn, 5, 0);
-  HAL_NVIC_EnableIRQ(DMA1_Stream0_IRQn);
   /* DMA1_Stream1_IRQn interrupt configuration */
   HAL_NVIC_SetPriority(DMA1_Stream1_IRQn, 5, 0);
   HAL_NVIC_EnableIRQ(DMA1_Stream1_IRQn);
@@ -285,12 +280,6 @@ static void MX_NVIC_Init(void)
   /* DMA1_Stream4_IRQn interrupt configuration */
   HAL_NVIC_SetPriority(DMA1_Stream4_IRQn, 5, 0);
   HAL_NVIC_EnableIRQ(DMA1_Stream4_IRQn);
-  /* DMA1_Stream5_IRQn interrupt configuration */
-  HAL_NVIC_SetPriority(DMA1_Stream5_IRQn, 5, 0);
-  HAL_NVIC_EnableIRQ(DMA1_Stream5_IRQn);
-  /* DMA1_Stream6_IRQn interrupt configuration */
-  HAL_NVIC_SetPriority(DMA1_Stream6_IRQn, 5, 0);
-  HAL_NVIC_EnableIRQ(DMA1_Stream6_IRQn);
   /* TIM2_IRQn interrupt configuration */
   HAL_NVIC_SetPriority(TIM2_IRQn, 5, 0);
   HAL_NVIC_EnableIRQ(TIM2_IRQn);
@@ -300,9 +289,6 @@ static void MX_NVIC_Init(void)
   /* TIM4_IRQn interrupt configuration */
   HAL_NVIC_SetPriority(TIM4_IRQn, 5, 0);
   HAL_NVIC_EnableIRQ(TIM4_IRQn);
-  /* USART2_IRQn interrupt configuration */
-  HAL_NVIC_SetPriority(USART2_IRQn, 5, 0);
-  HAL_NVIC_EnableIRQ(USART2_IRQn);
   /* USART3_IRQn interrupt configuration */
   HAL_NVIC_SetPriority(USART3_IRQn, 5, 0);
   HAL_NVIC_EnableIRQ(USART3_IRQn);
@@ -321,9 +307,6 @@ static void MX_NVIC_Init(void)
   /* TIM5_IRQn interrupt configuration */
   HAL_NVIC_SetPriority(TIM5_IRQn, 5, 0);
   HAL_NVIC_EnableIRQ(TIM5_IRQn);
-  /* UART5_IRQn interrupt configuration */
-  HAL_NVIC_SetPriority(UART5_IRQn, 5, 0);
-  HAL_NVIC_EnableIRQ(UART5_IRQn);
   /* TIM7_IRQn interrupt configuration */
   HAL_NVIC_SetPriority(TIM7_IRQn, 5, 0);
   HAL_NVIC_EnableIRQ(TIM7_IRQn);

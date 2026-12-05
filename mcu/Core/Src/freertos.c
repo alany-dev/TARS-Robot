@@ -50,7 +50,7 @@ typedef StaticEventGroup_t osStaticEventGroupDef_t;
 /* USER CODE BEGIN Variables */
 
 /* 对象创建结果的统一校验函数（定义见文件末尾 USER CODE BEGIN Application）。
-   CubeMX 会在本文件中生成 7 个信号量、5 个定时器、4 个队列、8 个线程、1 个事件组的
+   CubeMX 会在本文件中生成 5 个信号量、4 个定时器、1 个队列、5 个线程的
    创建调用，但它自身不检查返回值。若 FreeRTOS 堆（configTOTAL_HEAP_SIZE = 20 KiB）
    不足以容纳全部对象与线程栈，osXxxNew() 会返回 NULL，随后第一个使用它的线程在
    osXXXAcquire(NULL) 上直接踩空指针 HardFault——故障点远离真正原因，极难定位。
@@ -85,25 +85,11 @@ const osThreadAttr_t packet_rx_task_attributes = {
   .stack_size = 256 * 4,
   .priority = (osPriority_t) osPriorityNormal,
 };
-/* Definitions for sbus_rx_task */
-osThreadId_t sbus_rx_taskHandle;
-const osThreadAttr_t sbus_rx_task_attributes = {
-  .name = "sbus_rx_task",
-  .stack_size = 256 * 4,
-  .priority = (osPriority_t) osPriorityNormal,
-};
 /* Definitions for app_task */
 osThreadId_t app_taskHandle;
 const osThreadAttr_t app_task_attributes = {
   .name = "app_task",
   .stack_size = 512 * 4,
-  .priority = (osPriority_t) osPriorityNormal,
-};
-/* Definitions for bluetooth_task */
-osThreadId_t bluetooth_taskHandle;
-const osThreadAttr_t bluetooth_task_attributes = {
-  .name = "bluetooth_task",
-  .stack_size = 128 * 4,
   .priority = (osPriority_t) osPriorityNormal,
 };
 /* Definitions for packet_tx_queue */
@@ -116,22 +102,6 @@ const osMessageQueueAttr_t packet_tx_queue_attributes = {
   .cb_size = sizeof(packet_tx_queueControlBlock),
   .mq_mem = &packet_tx_queueBuffer,
   .mq_size = sizeof(packet_tx_queueBuffer)
-};
-/* Definitions for moving_ctrl_queue */
-osMessageQueueId_t moving_ctrl_queueHandle;
-uint8_t moving_ctrl_queueBuffer[ 32 * sizeof( char ) ];
-osStaticMessageQDef_t moving_ctrl_queueControlBlock;
-const osMessageQueueAttr_t moving_ctrl_queue_attributes = {
-  .name = "moving_ctrl_queue",
-  .cb_mem = &moving_ctrl_queueControlBlock,
-  .cb_size = sizeof(moving_ctrl_queueControlBlock),
-  .mq_mem = &moving_ctrl_queueBuffer,
-  .mq_size = sizeof(moving_ctrl_queueBuffer)
-};
-/* Definitions for bluetooth_tx_queue */
-osMessageQueueId_t bluetooth_tx_queueHandle;
-const osMessageQueueAttr_t bluetooth_tx_queue_attributes = {
-  .name = "bluetooth_tx_queue"
 };
 /* Definitions for button_timer */
 osTimerId_t button_timerHandle;
@@ -180,33 +150,15 @@ osSemaphoreId_t IMU_data_readyHandle;
 const osSemaphoreAttr_t IMU_data_ready_attributes = {
   .name = "IMU_data_ready"
 };
-/* Definitions for sbus_data_ready_01_ */
-osSemaphoreId_t sbus_data_ready_01_Handle;
-const osSemaphoreAttr_t sbus_data_ready_01__attributes = {
-  .name = "sbus_data_ready_01_"
-};
 /* Definitions for spi_tx_finished */
 osSemaphoreId_t spi_tx_finishedHandle;
 const osSemaphoreAttr_t spi_tx_finished_attributes = {
   .name = "spi_tx_finished"
 };
-/* Definitions for bluetooth_tx_idle */
-osSemaphoreId_t bluetooth_tx_idleHandle;
-const osSemaphoreAttr_t bluetooth_tx_idle_attributes = {
-  .name = "bluetooth_tx_idle"
-};
 /* Definitions for serial_servo_rx_complete */
 osSemaphoreId_t serial_servo_rx_completeHandle;
 const osSemaphoreAttr_t serial_servo_rx_complete_attributes = {
   .name = "serial_servo_rx_complete"
-};
-/* Definitions for sbus_data_ready_event_ */
-osEventFlagsId_t sbus_data_ready_event_Handle;
-osStaticEventGroupDef_t sbus_data_ready_event_ControlBlock;
-const osEventFlagsAttr_t sbus_data_ready_event__attributes = {
-  .name = "sbus_data_ready_event_",
-  .cb_mem = &sbus_data_ready_event_ControlBlock,
-  .cb_size = sizeof(sbus_data_ready_event_ControlBlock),
 };
 
 /* Private function prototypes -----------------------------------------------*/
@@ -218,9 +170,7 @@ void StartDefaultTask(void *argument);
 void imu_task_entry(void *argument);
 void packet_tx_task_entry(void *argument);
 void packet_rx_task_entry(void *argument);
-void sbus_rx_task_entry(void *argument);
 void app_task_entry(void *argument);
-void bluetooth_task_entry(void *argument);
 void button_timer_callback(void *argument);
 void led_timer_callback(void *argument);
 void buzzer_timer_callback(void *argument);
@@ -282,14 +232,8 @@ void MX_FREERTOS_Init(void) {
   /* creation of IMU_data_ready */
   IMU_data_readyHandle = osSemaphoreNew(1, 0, &IMU_data_ready_attributes);
 
-  /* creation of sbus_data_ready_01_ */
-  sbus_data_ready_01_Handle = osSemaphoreNew(1, 0, &sbus_data_ready_01__attributes);
-
   /* creation of spi_tx_finished */
   spi_tx_finishedHandle = osSemaphoreNew(1, 0, &spi_tx_finished_attributes);
-
-  /* creation of bluetooth_tx_idle */
-  bluetooth_tx_idleHandle = osSemaphoreNew(1, 0, &bluetooth_tx_idle_attributes);
 
   /* creation of serial_servo_rx_complete */
   serial_servo_rx_completeHandle = osSemaphoreNew(1, 0, &serial_servo_rx_complete_attributes);
@@ -319,12 +263,6 @@ void MX_FREERTOS_Init(void) {
   /* creation of packet_tx_queue */
   packet_tx_queueHandle = osMessageQueueNew (64, sizeof(void*), &packet_tx_queue_attributes);
 
-  /* creation of moving_ctrl_queue */
-  moving_ctrl_queueHandle = osMessageQueueNew (32, sizeof(char), &moving_ctrl_queue_attributes);
-
-  /* creation of bluetooth_tx_queue */
-  bluetooth_tx_queueHandle = osMessageQueueNew (8, 8, &bluetooth_tx_queue_attributes);
-
   /* USER CODE BEGIN RTOS_QUEUES */
     /* add queues, ... */
   /* USER CODE END RTOS_QUEUES */
@@ -342,23 +280,14 @@ void MX_FREERTOS_Init(void) {
   /* creation of packet_rx_task */
   packet_rx_taskHandle = osThreadNew(packet_rx_task_entry, NULL, &packet_rx_task_attributes);
 
-  /* creation of sbus_rx_task */
-  sbus_rx_taskHandle = osThreadNew(sbus_rx_task_entry, NULL, &sbus_rx_task_attributes);
-
   /* creation of app_task */
   app_taskHandle = osThreadNew(app_task_entry, NULL, &app_task_attributes);
-
-  /* creation of bluetooth_task */
-  bluetooth_taskHandle = osThreadNew(bluetooth_task_entry, NULL, &bluetooth_task_attributes);
 
   /* USER CODE BEGIN RTOS_THREADS */
     /* add threads, ... */
   /* USER CODE END RTOS_THREADS */
 
   /* Create the event(s) */
-  /* creation of sbus_data_ready_event_ */
-  sbus_data_ready_event_Handle = osEventFlagsNew(&sbus_data_ready_event__attributes);
-
   /* USER CODE BEGIN RTOS_EVENTS */
     /* add events, ... */
 
@@ -437,23 +366,6 @@ __weak void packet_rx_task_entry(void *argument)
   /* USER CODE END packet_rx_task_entry */
 }
 
-/* USER CODE BEGIN Header_sbus_rx_task_entry */
-/**
-* @brief Function implementing the sbus_rx_task thread.
-* @param argument: Not used
-* @retval None
-*/
-/* USER CODE END Header_sbus_rx_task_entry */
-__weak void sbus_rx_task_entry(void *argument)
-{
-  /* USER CODE BEGIN sbus_rx_task_entry */
-    /* Infinite loop */
-    for(;;) {
-        osDelay(1);
-    }
-  /* USER CODE END sbus_rx_task_entry */
-}
-
 /* USER CODE BEGIN Header_app_task_entry */
 /**
 * @brief Function implementing the app_task thread.
@@ -470,24 +382,6 @@ __weak void app_task_entry(void *argument)
     osDelay(1);
   }
   /* USER CODE END app_task_entry */
-}
-
-/* USER CODE BEGIN Header_bluetooth_task_entry */
-/**
-* @brief Function implementing the bluetooth_task thread.
-* @param argument: Not used
-* @retval None
-*/
-/* USER CODE END Header_bluetooth_task_entry */
-__weak void bluetooth_task_entry(void *argument)
-{
-  /* USER CODE BEGIN bluetooth_task_entry */
-  /* Infinite loop */
-  for(;;)
-  {
-    osDelay(1);
-  }
-  /* USER CODE END bluetooth_task_entry */
 }
 
 /* button_timer_callback function */
@@ -541,19 +435,17 @@ static void freertos_objects_validate(void)
     /* 任一为 NULL 即说明 FreeRTOS 堆（configTOTAL_HEAP_SIZE）不足或创建参数非法 */
     if ((defaultTaskHandle   == NULL) || (imu_taskHandle      == NULL) ||
         (packet_tx_taskHandle == NULL) || (packet_rx_taskHandle == NULL) ||
-        (sbus_rx_taskHandle   == NULL) ||
-        (app_taskHandle       == NULL) || (bluetooth_taskHandle == NULL)) {
+        (app_taskHandle       == NULL)) {
         Error_Handler();
     }
 
-    if ((packet_tx_queueHandle    == NULL) ||
-        (moving_ctrl_queueHandle  == NULL) || (bluetooth_tx_queueHandle == NULL)) {
+    if (packet_tx_queueHandle == NULL) {
         Error_Handler();
     }
 
     if ((packet_tx_idleHandle          == NULL) || (packet_rx_not_emptyHandle == NULL) ||
-        (IMU_data_readyHandle          == NULL) || (sbus_data_ready_01_Handle == NULL) ||
-        (spi_tx_finishedHandle         == NULL) || (bluetooth_tx_idleHandle  == NULL) ||
+        (IMU_data_readyHandle          == NULL) ||
+        (spi_tx_finishedHandle         == NULL) ||
         (serial_servo_rx_completeHandle == NULL)) {
         Error_Handler();
     }
@@ -561,10 +453,6 @@ static void freertos_objects_validate(void)
     if ((button_timerHandle        == NULL) || (led_timerHandle     == NULL) ||
         (buzzer_timerHandle  == NULL) ||
         (battery_check_timerHandle == NULL)) {
-        Error_Handler();
-    }
-
-    if (sbus_data_ready_event_Handle == NULL) {
         Error_Handler();
     }
 }

@@ -53,7 +53,8 @@ enum PACKET_FUNCTION {
     PACKET_FUNC_BUS_SERVO,
     PACKET_FUNC_KEY,
     PACKET_FUNC_IMU,
-    /* USB 手柄已移除，此编号保留以免后续 PACKET_FUNC_SBUS/NONE 位移（上位机协议对齐）。 */
+    /* 以下两项对应的功能（USB 手柄、SBUS 遥控）均已从工程移除。
+       编号保留不删：删掉会让 PACKET_FUNC_NONE 及其后的编号整体位移，上位机协议错位。 */
     PACKET_FUNC_GAMEPAD,
     PACKET_FUNC_SBUS,
     PACKET_FUNC_NONE,

@@ -26,7 +26,6 @@ void leds_init(void);
 void motors_init(void);
 void serial_servo_init(void);
 void pwm_servos_init(void);
-void sbus_init(void);
 void chassis_init(void);
 
 
@@ -48,9 +47,6 @@ void app_task_entry(void *argument)
     extern osTimerId_t buzzer_timerHandle;
     extern osTimerId_t button_timerHandle;
     extern osTimerId_t battery_check_timerHandle;
-    /* 原代码还声明了 moving_ctrl_queueHandle 与 bluetooth_tx_queueHandle，本任务并不使用：
-       运动控制队列由 bluetooth_porting.c / battery_handle.c 消费；
-       蓝牙发送队列由 bluetooth_porting.c 使用。多余的 extern 会造成假的模块耦合印象，故移除。 */
 
     motors_init();
     pwm_servos_init();
@@ -68,10 +64,6 @@ void app_task_entry(void *argument)
     osTimerStart(button_timerHandle, BUTTON_TASK_PERIOD);
     osTimerStart(battery_check_timerHandle, BATTERY_TASK_PERIOD);
     packet_handle_init();
-
-//    char msg = '\0';
-//    uint8_t msg_prio;
-//    osMessageQueueReset(moving_ctrl_queueHandle);
 
 //    chassis_init();
 //    set_chassis_type(CHASSIS_TYPE_TI4WD);

@@ -107,14 +107,8 @@ void Error_Handler(void);
 #define PWM_SERVO_1_GPIO_Port GPIOA
 #define PWM_SERVO_2_Pin GPIO_PIN_12
 #define PWM_SERVO_2_GPIO_Port GPIOA
-#define SBUS_RX_Pin GPIO_PIN_2
-#define SBUS_RX_GPIO_Port GPIOD
 #define MOTOR_ENABLE_Pin GPIO_PIN_3
 #define MOTOR_ENABLE_GPIO_Port GPIOD
-#define BLE_TX_Pin GPIO_PIN_5
-#define BLE_TX_GPIO_Port GPIOD
-#define BLE_RX_Pin GPIO_PIN_6
-#define BLE_RX_GPIO_Port GPIOD
 #define KEY2_Pin GPIO_PIN_0
 #define KEY2_GPIO_Port GPIOE
 #define KEY1_Pin GPIO_PIN_1

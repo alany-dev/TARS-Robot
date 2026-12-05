@@ -24,7 +24,6 @@ get_filename_component(MCU_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 # 只收纳不依赖硬件的模块。新增纯逻辑模块时在这里登记，
 # 并在 test_pure_logic.c 里补对应用例。
 set(HOST_TEST_SOURCES
-    ${MCU_ROOT}/App/Hiwonder/Misc/sbus.c
     ${MCU_ROOT}/App/Hiwonder/Misc/pid.c
     ${MCU_ROOT}/App/Hiwonder/Misc/checksum.c
 )

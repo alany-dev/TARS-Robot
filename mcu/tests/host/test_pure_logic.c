@@ -6,19 +6,18 @@
  *
  * 固件工程的验证通常止步于「能编译、能链接、能烧写」。但编译器只保证类型与语法，
  * 链接器只保证符号闭合，两者都无法证明**算法行为**正确。而本工程里真正容易错的
- * 恰恰是纯逻辑：SBUS 11 位通道的位域打包（跨字节、必须逐位对齐）、PID 的
- * 增量式公式、校验和算法（长度下溢会越界读）。
+ * 恰恰是纯逻辑：PID 的增量式公式、校验和算法（长度下溢会越界读）等。
  *
  * 这些模块不依赖 HAL、不依赖 RTOS、不碰任何寄存器，因此可以直接拿到主机上跑。
  * 这样做的价值：
- *   1. 上板前就能发现算法错误，而不用靠示波器/遥控器反复试；
- *   2. 回归成本接近零 —— 改完 SBUS 解析逻辑跑一次就能确认没破坏原有语义；
+ *   1. 上板前就能发现算法错误，而不用靠示波器反复试；
+ *   2. 回归成本接近零 —— 改完 PID 或校验和跑一次就能确认没破坏原有语义；
  *   3. 留下「期望值」的书面记录，后人改动时知道原设计意图是什么。
  *
  * ## 编译与运行
  *
  * 见同目录 CMakeLists.txt。核心是用主机 gcc 编译真实的固件源文件
- * （mcu/App/Hiwonder/Misc/sbus.c、pid.c、checksum.c），而不是复制一份逻辑到测试里，
+ * （mcu/App/Hiwonder/Misc/pid.c、checksum.c），而不是复制一份逻辑到测试里，
  * 否则测试的对象就变成副本了，失去意义。
  *
  * @copyright Copyright (c) 2023
@@ -30,7 +29,6 @@
 #include <stdint.h>
 #include <stdbool.h>
 
-#include "sbus.h"
 #include "pid.h"
 #include "checksum.h"
 
@@ -76,169 +74,6 @@ static int g_fail = 0;
                    __FILE__, __LINE__, e_, (double)(tol), a_);               \
         }                                                                    \
     } while (0)
-
-/* ------------------------------------------------------------------ */
-/* SBUS 协议测试                                                       */
-/* ------------------------------------------------------------------ */
-
-/**
- * @brief 按 SBUS 规范把 16 个 11 位通道打进 22 字节的载荷区
- *
- * 这段打包代码是**测试专用**：它独立于 sbus.c 的解包实现，从规范出发正向构造，
- * 这样解包函数才有独立的判据。如果两边都抄同一份位运算，就只是自我印证。
- *
- * SBUS 帧结构（25 字节）：
- *   buf[0]      = 0x0F 帧头
- *   buf[1..22]  = 16 个通道 × 11 bit，低位在前，紧密排列
- *   buf[23]     = 标志位（bit0-3 不用, bit4 fail_safe, bit5 signal_loss,
- *                          bit6 ch18, bit7 ch17）
- *   buf[24]     = 0x00 帧尾
- */
-static void sbus_pack_channels(uint8_t *buf, const uint16_t ch[16])
-{
-    memset(buf, 0, SBUS_FRAME_LENGTH);
-    buf[0] = SBUS_FRAME_STARTBYTE;
-
-    /* 用一个 32 位累加器充当比特流，每次写入 11 bit 后消费掉整字节 */
-    uint32_t acc = 0;
-    int bits = 0;
-    int out = 1;
-    for (int i = 0; i < 16; ++i) {
-        acc |= ((uint32_t)(ch[i] & 0x07FFu)) << bits;
-        bits += 11;
-        while (bits >= 8) {
-            buf[out++] = (uint8_t)(acc & 0xFFu);
-            acc >>= 8;
-            bits -= 8;
-        }
-    }
-    /* 16×11 = 176 bit = 22 字节整，不会有余量；此处断言一下防止改坏 */
-    if (bits != 0 || out != 23) {
-        printf("  [pack] internal error: bits=%d out=%d\n", bits, out);
-    }
-    buf[23] = 0x00;
-    buf[24] = SBUS_FRAME_ENDBYTE;
-}
-
-static void test_sbus_decode_all_zero(void)
-{
-    printf("[SBUS] 全通道为 0 的帧应解析出 16 个 0\n");
-    uint8_t frame[SBUS_FRAME_LENGTH];
-    uint16_t ch[16] = {0};
-    SBusStatusObjectTypeDef st;
-
-    sbus_pack_channels(frame, ch);
-    CHECK_EQ_INT(0, sbus_decode_frame(frame, &st));
-    for (int i = 0; i < 16; ++i) {
-        CHECK_EQ_INT(0, st.channels[i]);
-    }
-    CHECK_EQ_INT(0, st.ch17);
-    CHECK_EQ_INT(0, st.ch18);
-    CHECK_EQ_INT(0, st.signal_loss);
-    CHECK_EQ_INT(0, st.fail_safe);
-}
-
-static void test_sbus_decode_max(void)
-{
-    printf("[SBUS] 全通道为 2047(0x7FF) 应解析出 16 个 2047\n");
-    uint8_t frame[SBUS_FRAME_LENGTH];
-    uint16_t ch[16];
-    SBusStatusObjectTypeDef st;
-
-    for (int i = 0; i < 16; ++i) {
-        ch[i] = 0x07FF;
-    }
-    sbus_pack_channels(frame, ch);
-    CHECK_EQ_INT(0, sbus_decode_frame(frame, &st));
-    for (int i = 0; i < 16; ++i) {
-        CHECK_EQ_INT(0x7FF, st.channels[i]);
-    }
-}
-
-static void test_sbus_decode_bitboundary(void)
-{
-    printf("[SBUS] 跨字节边界的位域必须逐位正确（易错点）\n");
-    /* 每个通道取一个不同的、覆盖各种位组合的值，尤其让第 2、5、10 通道
-       落在跨字节位置，专门检验移位与掩码 */
-    uint8_t frame[SBUS_FRAME_LENGTH];
-    uint16_t ch[16];
-    SBusStatusObjectTypeDef st;
-
-    for (int i = 0; i < 16; ++i) {
-        ch[i] = (uint16_t)((i * 137) & 0x07FF);
-    }
-    sbus_pack_channels(frame, ch);
-    CHECK_EQ_INT(0, sbus_decode_frame(frame, &st));
-    for (int i = 0; i < 16; ++i) {
-        CHECK_EQ_INT(ch[i], st.channels[i]);
-    }
-}
-
-static void test_sbus_decode_flags(void)
-{
-    printf("[SBUS] 标志位：bit7=ch17, bit6=ch18, bit5=signal_loss, bit4=fail_safe\n");
-    uint8_t frame[SBUS_FRAME_LENGTH];
-    uint16_t ch[16] = {0};
-    SBusStatusObjectTypeDef st;
-
-    sbus_pack_channels(frame, ch);
-    frame[23] = 0xF0;
-    CHECK_EQ_INT(0, sbus_decode_frame(frame, &st));
-    CHECK_EQ_INT(1, st.ch17);
-    CHECK_EQ_INT(1, st.ch18);
-    CHECK_EQ_INT(1, st.signal_loss);
-    CHECK_EQ_INT(1, st.fail_safe);
-
-    sbus_pack_channels(frame, ch);
-    frame[23] = 0x80;
-    CHECK_EQ_INT(0, sbus_decode_frame(frame, &st));
-    CHECK_EQ_INT(1, st.ch17);
-    CHECK_EQ_INT(0, st.ch18);
-    CHECK_EQ_INT(0, st.signal_loss);
-    CHECK_EQ_INT(0, st.fail_safe);
-}
-
-static void test_sbus_decode_rejects_bad_frame(void)
-{
-    printf("[SBUS] 帧头/帧尾错误必须被拒绝（返回非 0）\n");
-    uint8_t frame[SBUS_FRAME_LENGTH];
-    uint16_t ch[16] = {0};
-    SBusStatusObjectTypeDef st;
-
-    sbus_pack_channels(frame, ch);
-    frame[0] = 0xFF;
-    CHECK(sbus_decode_frame(frame, &st) != 0);
-
-    sbus_pack_channels(frame, ch);
-    frame[24] = 0xAA;
-    CHECK(sbus_decode_frame(frame, &st) != 0);
-}
-
-static void test_sbus_hotrc_loss_detection(void)
-{
-    printf("[SBUS] HotRC 接收机丢帧特判：ch0..3 = 992,992,32,992 应判定 signal_loss\n");
-    /* 这是 sbus.c 里针对特定遥控器的补丁逻辑，必须留下回归测试，
-       否则后人重写解析器时很容易把它当冗余代码删掉 */
-    uint8_t frame[SBUS_FRAME_LENGTH];
-    uint16_t ch[16] = {0};
-    SBusStatusObjectTypeDef st;
-
-    ch[0] = 992;
-    ch[1] = 992;
-    ch[2] = 32;
-    ch[3] = 992;
-    sbus_pack_channels(frame, ch);
-    frame[23] = 0x00; /* 接收机本身没有置位 signal_loss */
-    CHECK_EQ_INT(0, sbus_decode_frame(frame, &st));
-    CHECK_EQ_INT(1, st.signal_loss);
-
-    /* 只改一个通道就应恢复为不丢帧，确认判据没有过宽 */
-    ch[2] = 33;
-    sbus_pack_channels(frame, ch);
-    frame[23] = 0x00;
-    CHECK_EQ_INT(0, sbus_decode_frame(frame, &st));
-    CHECK_EQ_INT(0, st.signal_loss);
-}
 
 /* ------------------------------------------------------------------ */
 /* PID 测试                                                            */
@@ -444,13 +279,6 @@ static void test_checksum_xor_short_length_guard(void)
 int main(void)
 {
     printf("=== 纯逻辑模块主机侧单元测试 ===\n\n");
-
-    test_sbus_decode_all_zero();
-    test_sbus_decode_max();
-    test_sbus_decode_bitboundary();
-    test_sbus_decode_flags();
-    test_sbus_decode_rejects_bad_frame();
-    test_sbus_hotrc_loss_detection();
 
     test_pid_init();
     test_pid_proportional_only();
