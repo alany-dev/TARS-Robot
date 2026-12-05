@@ -131,8 +131,27 @@ mcu/
 **串口输出**：`printf` 走 `__io_putchar` → USART1（115200 8N1），每动作一行即时打印，
 双键按住时打印可直接粘回代码的表。newlib-nano 不带 `%f`，`rps` 按千分之一整数输出。
 
-**标定结果落点**：舵机上下限写进底盘/舵机移植层的常量（不要改 `pwm_servo.c` 本身，
-那是通用驱动）；电机 `ticks_per_circle` 写进 `Portings/motors_param.h` 的对应电机型号。
+**标定结果落点**：舵机上下限写进 `Portings/servo_param.h` 的 `SERVOn_PULSE_MIN/MAX`
+（不要改 `pwm_servo.c` 本身，那是通用驱动）；电机编码器方向写进
+`Portings/motor_param.h` 的 `MOTORn_ENCODER_DIR`，`ticks_per_circle` 写进
+`Portings/motors_param.h` 的对应电机型号。
+
+**已完成的实测结论**（2026-12，`servo_param.h` / `motor_param.h` 里有完整记录）：
+
+| 物理口 | 功能 | 实测脉宽 |
+|---|---|---|
+| SERVO1 (PA11) | 未接线 | 保留 500–2500 |
+| SERVO2 (PA12) | 云台俯仰 | 940–1970（**软件预留幅度**，非机械极限） |
+| SERVO3 (PC8) | 云台水平 | 700–2100（**软件预留幅度**，非机械极限） |
+| SERVO4 (PC9) | 前轮转向 | 660–2210（机械极限，不可越界） |
+
+电机：MOTOR1 右后轮 / MOTOR2 左后轮，后退时两轮计数均正 → 两路 `encoder_dir` 都取 -1，
+使「计数增大 = 车体前进」。`pwm_servo_set_position()` 现在按**本路量程**钳位，
+不是全局 500–2500，所以上位机发超范围脉宽只会被夹到该路端点，不会顶坏机构。
+标定固件调用 `pwm_servo_set_range()` 时会临时放开到 500–2500，否则第二次标定只能探到旧表的端点。
+
+**里程计/轮径标定（后置）**：轮径、轴距、转换半径等几何参数不在本阶段标定。
+等整车机械装好，由上位机切换标定模式自动完成并写入数据。
 
 **显示**：SSD1306 128×64 单色 OLED，四线 SPI（SCK=PB13、MOSI=PC3、CS=PD12、
 DC=PD13、RES=PD14），驱动为 U8g2，唯一入口是 `Portings/u8g2_porting.c` 的
@@ -175,8 +194,10 @@ U8g2 的源文件清单在 `cmake/user/CMakeLists.txt` 的 `U8G2_SOURCES`，是*
   - 已验：**SSD1306 128×64 四线 SPI 点亮**（`u8g2_init()` 的 `DrawFrame(0,0,128,64)`
     自检矩形完整显示，2026-12-05）。这一条同时证明了 SPI2 时钟/引脚、CS/DC/RES
     时序、U8g2 setup 与缓冲尺寸、`u8g2_m_16_8_f` 的 1024 B 全链路正确。
-  - 待验：编码器方向与计数、IMU 姿态、舵机口分配与角度限位、电机转向与
-    `MOTOR_ENABLE`(PD3) 极性——后三项由第 3.1 节的标定固件完成。
+  - 已验：**舵机四路实测量程**与**电机编码器方向**（2026-12，见第 3.1 节表格）。
+  - 已验：**M3/M4 之外的 M1/M2 编码器计数与 RPS**（标定固件电机模式读出）。
+  - 待验：IMU 姿态、`MOTOR_ENABLE`(PD3) 极性、`MOTOR1/MOTOR2` 的 PWM 正负与
+    车体前后是否同向（标定时只测了编码器侧）。
 - **RAM 余量紧**：73% 已用，剩约 34 KiB。FreeRTOS 20 KiB 堆当前约用 40%
   （估算：5 个线程栈合计 5120 B，加队列、信号量、TCB 与控制块；移除 `gui_task`
   的 6000 B 栈、`lvgl_event_queue`、`sbus_rx_task` 与 `bluetooth_task` 之前约 79%）。
