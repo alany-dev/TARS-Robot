@@ -20,7 +20,7 @@ STM32F407VET6 主控的机器人控制器基础框架。由 v1.2 官方工程迁
 ```bash
 cd mcu
 cmake --preset Debug
-cmake --build --preset Debug -j 8
+cmake --build --preset Debug -j 2
 # 产物：build/Debug/RosRobotControllerM4.{elf,hex,bin,map}
 ```
 
@@ -34,8 +34,11 @@ Release 同理，把 `Debug` 换成 `Release`。
 
 | 配置 | FLASH（text+data） | RAM（data+bss） | CCMRAM |
 |---|---|---|---|
-| Debug | 108548 B（20.71%） | 98424 B（75.09%） | 0 B |
-| Release | 61432 B（11.72%） | 98416 B（75.09%） | 0 B |
+| Debug | 89108 B（17.00%） | 97008 B（74.01%） | 0 B |
+| Release | 53996 B（10.30%） | 97000 B（74.01%） | 0 B |
+
+> 本机并行度用 `-j 2`。`-j 8` 会因 Windows 进程/内存不足失败，症状是
+> `Error -1073741523` 或 `cannot execute ...as.exe: CreateProcess: No such file or directory`。
 
 ### 主机侧单元测试（可选，不参与固件构建）
 
@@ -63,20 +66,19 @@ mcu/
 ├── .mxproject                  # CubeMX 辅助元数据
 ├── cmake/
 │   ├── gcc-arm-none-eabi.cmake # 工具链文件（CubeMX 模板原样）
-│   ├── stm32cubemx/            # 生成层：Core/Drivers/FreeRTOS/USB Host 源清单
+│   ├── stm32cubemx/            # 生成层：Core/Drivers/FreeRTOS 源清单
 │   ├── user/                   # 业务层：App/ 与第三方库源清单
 │   └── include_shim/lvgl/      # 大小写兼容垫层（见 §4）
 ├── Core/                       # CubeMX 生成：启动、外设、中断、RTOS
 ├── Drivers/                    # CMSIS + STM32F4xx HAL
-├── Middlewares/                # FreeRTOS + ST USB Host Library
+├── Middlewares/Third_Party/    # FreeRTOS（CubeMX 生成）
 ├── Third_Party/                # LVGL / Fusion / Lw / RTT / U8g2
-├── USB_HOST/                   # USB Host 应用与配置
 ├── tests/host/                 # 主机侧单元测试（不参与固件构建）
 └── App/Hiwonder/               # 业务层（CubeMX 不触碰）
-    ├── Chassis/  Misc/  Peripherals/  Portings/  System/  LVGL_UI/  USB_HOST/
+    ├── Chassis/  Misc/  Peripherals/  Portings/  System/  LVGL_UI/
 ```
 
-**分层原则**：CubeMX 重新生成只覆盖 `Core`/`Drivers`/`Middlewares`/`USB_HOST` 中
+**分层原则**：CubeMX 重新生成只覆盖 `Core`/`Drivers`/`Middlewares` 中
 `USER CODE` 之外的内容，以及 `cmake/stm32cubemx/`。`App/` 与 `cmake/user/` 不受影响。
 所有加固逻辑都在 `USER CODE` 段内，再生成不丢。
 
@@ -127,9 +129,9 @@ mcu/
 
 ## 5. 已知限制
 
-- **真机未验证**：无 v1.2 板卡与调试器。LCD 点亮、编码器方向、IMU 姿态、SBUS 接收、
-  USB 枚举都需上板实测。
-- **RAM 余量紧**：75% 已用，剩约 32 KiB。FreeRTOS 堆 20 KiB 已用约 79%。
+- **真机未验证**：无 v1.2 板卡与调试器。OLED 点亮、编码器方向、IMU 姿态、SBUS 接收
+  都需上板实测。
+- **RAM 余量紧**：74% 已用，剩约 33 KiB。FreeRTOS 堆 20 KiB 已用约 79%。
   加大业务前先重算，或把大缓冲挪进 CCMRAM（当前占用 0%）。
   改 `configTOTAL_HEAP_SIZE` 必须同步改 `.ioc`，否则再生成会打回 20480。
 - **本机 CubeMX 为 6.18.1-RC2**，已用其重新生成工程（固件包 FW_F4 1.28.3）。再生成

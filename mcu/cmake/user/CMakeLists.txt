@@ -2,8 +2,8 @@
 # 业务层（user-owned，手工维护）
 #
 # 与 cmake/stm32cubemx/CMakeLists.txt 的分工：
-#   * stm32cubemx：CubeMX 生成、可被覆盖的内容（外设初始化、HAL、FreeRTOS 内核、USB 库）
-#   * user       ：第三方库 + App/Hiwonder 业务代码 + USB_HOST 应用层，不会被 CubeMX 覆盖
+#   * stm32cubemx：CubeMX 生成、可被覆盖的内容（外设初始化、HAL、FreeRTOS 内核）
+#   * user       ：第三方库 + App/Hiwonder 业务代码，不会被 CubeMX 覆盖
 #
 # 因此新增业务功能时只改本文件（或在本目录下新增子目录），不要动生成层。
 #
@@ -53,8 +53,9 @@ set(RTT_SOURCES
   ${CMAKE_SOURCE_DIR}/Third_Party/RTT/SEGGER_RTT_printf.c
 )
 
-# U8g2 最小闭包：仅 SSD1306 128x32 硬件 I2C 单色屏所需。
-# 完整库中 mui/u8log/stdio/capture/128x64 等驱动本工程未使用，编入只会浪费 Flash。
+# U8g2 最小闭包：仅 SSD1306 128x64 四线 SPI 单色屏所需。
+# 完整库中 mui/u8log/stdio/capture/其它型号驱动本工程未使用，编入只会浪费 Flash
+# （本工程未开 -ffunction-sections/-gc-sections，未用到的 .o 会实打实占用空间）。
 set(U8G2_SOURCES
   ${CMAKE_SOURCE_DIR}/Third_Party/U8g2/u8g2_setup.c
   ${CMAKE_SOURCE_DIR}/Third_Party/U8g2/u8g2_d_setup.c
@@ -75,7 +76,7 @@ set(U8G2_SOURCES
   ${CMAKE_SOURCE_DIR}/Third_Party/U8g2/u8x8_byte.c
   ${CMAKE_SOURCE_DIR}/Third_Party/U8g2/u8x8_cad.c
   ${CMAKE_SOURCE_DIR}/Third_Party/U8g2/u8x8_gpio.c
-  ${CMAKE_SOURCE_DIR}/Third_Party/U8g2/u8x8_d_ssd1306_128x32.c
+  ${CMAKE_SOURCE_DIR}/Third_Party/U8g2/u8x8_d_ssd1306_128x64_noname.c
   ${CMAKE_SOURCE_DIR}/Third_Party/U8g2/u8x8_fonts.c
   ${CMAKE_SOURCE_DIR}/Third_Party/U8g2/u8x8_string.c
   ${CMAKE_SOURCE_DIR}/Third_Party/U8g2/u8x8_u8toa.c
@@ -93,9 +94,6 @@ file(GLOB_RECURSE APP_SOURCES CONFIGURE_DEPENDS
 # Misc/syscall.c 是 ArmCC/Armclang 专用（__use_no_semihosting + stdout_putchar），
 # 在 GCC 下必须排除；GCC 的 printf 重定向由 Misc/io_retarget.c 提供。
 list(REMOVE_ITEM APP_SOURCES ${CMAKE_SOURCE_DIR}/App/Hiwonder/Misc/syscall.c)
-
-# USB_HOST 应用层由 CubeMX 生成层（cmake/stm32cubemx/CMakeLists.txt）登记，
-# 此处不再重复，否则同一目标里会出现两份源文件登记。
 
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
   ${LVGL_SOURCES}
@@ -130,7 +128,4 @@ target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE
   ${CMAKE_SOURCE_DIR}/App/Hiwonder/Peripherals
   ${CMAKE_SOURCE_DIR}/App/Hiwonder/Portings
   ${CMAKE_SOURCE_DIR}/App/Hiwonder/System
-  ${CMAKE_SOURCE_DIR}/App/Hiwonder/USB_HOST
-  ${CMAKE_SOURCE_DIR}/USB_HOST/App
-  ${CMAKE_SOURCE_DIR}/USB_HOST/Target
 )

@@ -27,7 +27,6 @@
 #include "spi.h"
 #include "tim.h"
 #include "usart.h"
-#include "usb_host.h"
 #include "gpio.h"
 
 /* Private includes ----------------------------------------------------------*/
@@ -66,8 +65,8 @@ void packet_init(void);
 /**
  * @brief I2C2 总线地址扫描（仅供调试，默认不编译）。
  *
- * 用途：上电后在串口打印 0x00~0x7F 的设备地址表，用于确认屏幕（ST7735 走的
- * 是 SPI，不在此列）、OLED、IMU 等 I2C 从设备是否被正确识别。
+ * 用途：上电后在串口打印 0x00~0x7F 的设备地址表，用于确认 IMU 等 I2C 从设备
+ * 是否被正确识别（屏幕已改为 SSD1306 四线 SPI，不走 I2C，不在此列）。
  *
  * 说明：这是一个开发期诊断工具，不属于系统运行路径，因此：
  *   1. 用 I2C_SCAN_DEBUG 宏整体包起来，量产构建不产生任何代码与 Flash 占用；
@@ -109,8 +108,6 @@ static void i2c_scan(void)
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-// extern USBH_StatusTypeDef USBH_HID_Joystick_Decode(USBH_HandleTypeDef *phost);
-// extern USBH_HandleTypeDef hUsbHostHS;
 
 /* USER CODE END 0 */
 
@@ -333,9 +330,6 @@ static void MX_NVIC_Init(void)
   /* USART6_IRQn interrupt configuration */
   HAL_NVIC_SetPriority(USART6_IRQn, 5, 0);
   HAL_NVIC_EnableIRQ(USART6_IRQn);
-  /* OTG_HS_IRQn interrupt configuration */
-  HAL_NVIC_SetPriority(OTG_HS_IRQn, 5, 0);
-  HAL_NVIC_EnableIRQ(OTG_HS_IRQn);
 }
 
 /* USER CODE BEGIN 4 */

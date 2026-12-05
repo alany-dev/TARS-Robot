@@ -57,6 +57,7 @@ void app_task_entry(void *argument)
 
     motors_init();
     pwm_servos_init();
+    u8g2_init();
 	serial_servo_init();
     leds_init();
     buzzers_init();

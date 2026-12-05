@@ -57,6 +57,7 @@ typedef struct {
 	uint8_t args[8];
 }PacketReportSerialServoTypeDef;
 
+/* USB 手柄已移除，此结构仅为协议对齐保留（上位机仍可能按此布局解析历史帧）。 */
 typedef struct {
     uint16_t buttons;
 	uint8_t hat;

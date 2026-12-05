@@ -1,7 +1,7 @@
 /**
  * @file pwm_servo.h
  * @author Lu Yongping (Lucas@hiwonder.com)
- * @brief st7735显示屏驱动
+ * @brief PWM 舵机驱动（软 PWM，TIM13 分时轮转输出）
  * @version 0.1
  * @date 2023-05-05
  *

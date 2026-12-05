@@ -74,7 +74,6 @@ void TIM5_IRQHandler(void);
 void UART5_IRQHandler(void);
 void TIM7_IRQHandler(void);
 void USART6_IRQHandler(void);
-void OTG_HS_IRQHandler(void);
 /* USER CODE BEGIN EFP */
 
 /* USER CODE END EFP */

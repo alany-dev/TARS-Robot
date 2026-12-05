@@ -7,6 +7,8 @@ typedef enum {
 	OBJECT_TYPE_ID_TYPE = 0x00,
 	OBJECT_TYPE_ID_KEY_EVENT = 0x01,
 	OBJECT_TYPE_ID_SBUS_STATUS,
+	/* USB 手柄已移除（板上的 USB_OTG_HS 被禁用，输入只走 SBUS）。
+	   此枚举值保留不动：它是下位机↔上位机的协议编号，删掉会让后面所有编号位移。 */
 	OBJECT_TYPE_ID_GAMEPAD_STATUS,
 	OBJECT_TYPE_ID_BATTERY_VOLTAGE,
 	OBJECT_TYPE_ID_LVGL_UPDATE,

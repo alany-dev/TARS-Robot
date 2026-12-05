@@ -1,2 +1,8 @@
 # 参考项目（独立 git 仓库，仅本地参考，不入库）
 RK3588-STM32-ROS2-SLAM-Robot/
+
+# CubeMX 每次生成都会丢下的模板残渣（用不到 ARMCLANG 工具链）
+mcu/cmake/starm-clang.cmake
+
+# CubeMX 再生成时可能留下的旧目录备份
+Backup
