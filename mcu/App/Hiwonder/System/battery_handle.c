@@ -8,10 +8,7 @@
 float battery_volt = 0.0f; /* 电池电压全局变量, 单位 v */
 static uint16_t adc_value[2];
 
-extern osMessageQueueId_t lvgl_event_queueHandle;
-#if ENABLE_BLUETOOTH&&ENABLE_BLUETOOTH_BATTERY_REPORT /* 开启蓝牙电压报告后引入 */
 extern osMessageQueueId_t bluetooth_tx_queueHandle; /* 蓝牙数据发送队列 */
-#endif
 
 
 void battery_check_timer_callback(void *argument)
@@ -33,13 +30,6 @@ void battery_check_timer_callback(void *argument)
 		report.sub_cmd = 0x04;
 		report.voltage = (int)(battery_volt + 0.5f);
         packet_transmit(&packet_controller, PACKET_FUNC_SYS, &report, sizeof(PacketReportBatteryVoltageTypeDef));
-		
-#if ENABLE_LVGL
-        ObjectTypeDef object;
-        object.structure.type_id = OBJECT_TYPE_ID_BATTERY_VOLTAGE;
-        *((uint16_t*)object.structure.data) = (int)(battery_volt + 0.5f);
-        osMessageQueuePut(lvgl_event_queueHandle, &object, 0, 0);
-#endif
 
 #if  ENABLE_BLUETOOTH&&ENABLE_BLUETOOTH_BATTERY_REPORT
         char msg[8];

@@ -26,7 +26,6 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-#include "lvgl.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -93,13 +92,6 @@ const osThreadAttr_t sbus_rx_task_attributes = {
   .stack_size = 256 * 4,
   .priority = (osPriority_t) osPriorityNormal,
 };
-/* Definitions for gui_task */
-osThreadId_t gui_taskHandle;
-const osThreadAttr_t gui_task_attributes = {
-  .name = "gui_task",
-  .stack_size = 1500 * 4,
-  .priority = (osPriority_t) osPriorityLow,
-};
 /* Definitions for app_task */
 osThreadId_t app_taskHandle;
 const osThreadAttr_t app_task_attributes = {
@@ -124,11 +116,6 @@ const osMessageQueueAttr_t packet_tx_queue_attributes = {
   .cb_size = sizeof(packet_tx_queueControlBlock),
   .mq_mem = &packet_tx_queueBuffer,
   .mq_size = sizeof(packet_tx_queueBuffer)
-};
-/* Definitions for lvgl_event_queue */
-osMessageQueueId_t lvgl_event_queueHandle;
-const osMessageQueueAttr_t lvgl_event_queue_attributes = {
-  .name = "lvgl_event_queue"
 };
 /* Definitions for moving_ctrl_queue */
 osMessageQueueId_t moving_ctrl_queueHandle;
@@ -161,14 +148,6 @@ const osTimerAttr_t led_timer_attributes = {
   .name = "led_timer",
   .cb_mem = &led_timerControlBlock,
   .cb_size = sizeof(led_timerControlBlock),
-};
-/* Definitions for lvgl_timer */
-osTimerId_t lvgl_timerHandle;
-osStaticTimerDef_t lvgl_timerControlBlock;
-const osTimerAttr_t lvgl_timer_attributes = {
-  .name = "lvgl_timer",
-  .cb_mem = &lvgl_timerControlBlock,
-  .cb_size = sizeof(lvgl_timerControlBlock),
 };
 /* Definitions for buzzer_timer */
 osTimerId_t buzzer_timerHandle;
@@ -240,12 +219,10 @@ void imu_task_entry(void *argument);
 void packet_tx_task_entry(void *argument);
 void packet_rx_task_entry(void *argument);
 void sbus_rx_task_entry(void *argument);
-void gui_task_entry(void *argument);
 void app_task_entry(void *argument);
 void bluetooth_task_entry(void *argument);
 void button_timer_callback(void *argument);
 void led_timer_callback(void *argument);
-void lvgl_timer_callback(void *argument);
 void buzzer_timer_callback(void *argument);
 void battery_check_timer_callback(void *argument);
 
@@ -278,7 +255,6 @@ void vApplicationTickHook( void )
     added here, but the tick hook is called from an interrupt context, so
     code must not attempt to block, and only the interrupt safe FreeRTOS API
     functions can be used (those that end in FromISR()). */
-    lv_tick_inc(1);
 }
 /* USER CODE END 3 */
 
@@ -329,9 +305,6 @@ void MX_FREERTOS_Init(void) {
   /* creation of led_timer */
   led_timerHandle = osTimerNew(led_timer_callback, osTimerPeriodic, NULL, &led_timer_attributes);
 
-  /* creation of lvgl_timer */
-  lvgl_timerHandle = osTimerNew(lvgl_timer_callback, osTimerPeriodic, NULL, &lvgl_timer_attributes);
-
   /* creation of buzzer_timer */
   buzzer_timerHandle = osTimerNew(buzzer_timer_callback, osTimerPeriodic, NULL, &buzzer_timer_attributes);
 
@@ -345,9 +318,6 @@ void MX_FREERTOS_Init(void) {
   /* Create the queue(s) */
   /* creation of packet_tx_queue */
   packet_tx_queueHandle = osMessageQueueNew (64, sizeof(void*), &packet_tx_queue_attributes);
-
-  /* creation of lvgl_event_queue */
-  lvgl_event_queueHandle = osMessageQueueNew (16, 32, &lvgl_event_queue_attributes);
 
   /* creation of moving_ctrl_queue */
   moving_ctrl_queueHandle = osMessageQueueNew (32, sizeof(char), &moving_ctrl_queue_attributes);
@@ -374,9 +344,6 @@ void MX_FREERTOS_Init(void) {
 
   /* creation of sbus_rx_task */
   sbus_rx_taskHandle = osThreadNew(sbus_rx_task_entry, NULL, &sbus_rx_task_attributes);
-
-  /* creation of gui_task */
-  gui_taskHandle = osThreadNew(gui_task_entry, NULL, &gui_task_attributes);
 
   /* creation of app_task */
   app_taskHandle = osThreadNew(app_task_entry, NULL, &app_task_attributes);
@@ -487,24 +454,6 @@ __weak void sbus_rx_task_entry(void *argument)
   /* USER CODE END sbus_rx_task_entry */
 }
 
-/* USER CODE BEGIN Header_gui_task_entry */
-/**
-* @brief Function implementing the gui_task thread.
-* @param argument: Not used
-* @retval None
-*/
-/* USER CODE END Header_gui_task_entry */
-__weak void gui_task_entry(void *argument)
-{
-  /* USER CODE BEGIN gui_task_entry */
-  /* Infinite loop */
-  for(;;)
-  {
-    osDelay(1);
-  }
-  /* USER CODE END gui_task_entry */
-}
-
 /* USER CODE BEGIN Header_app_task_entry */
 /**
 * @brief Function implementing the app_task thread.
@@ -557,14 +506,6 @@ __weak void led_timer_callback(void *argument)
   /* USER CODE END led_timer_callback */
 }
 
-/* lvgl_timer_callback function */
-__weak void lvgl_timer_callback(void *argument)
-{
-  /* USER CODE BEGIN lvgl_timer_callback */
-
-  /* USER CODE END lvgl_timer_callback */
-}
-
 /* buzzer_timer_callback function */
 __weak void buzzer_timer_callback(void *argument)
 {
@@ -600,12 +541,12 @@ static void freertos_objects_validate(void)
     /* 任一为 NULL 即说明 FreeRTOS 堆（configTOTAL_HEAP_SIZE）不足或创建参数非法 */
     if ((defaultTaskHandle   == NULL) || (imu_taskHandle      == NULL) ||
         (packet_tx_taskHandle == NULL) || (packet_rx_taskHandle == NULL) ||
-        (sbus_rx_taskHandle   == NULL) || (gui_taskHandle      == NULL) ||
+        (sbus_rx_taskHandle   == NULL) ||
         (app_taskHandle       == NULL) || (bluetooth_taskHandle == NULL)) {
         Error_Handler();
     }
 
-    if ((packet_tx_queueHandle    == NULL) || (lvgl_event_queueHandle == NULL) ||
+    if ((packet_tx_queueHandle    == NULL) ||
         (moving_ctrl_queueHandle  == NULL) || (bluetooth_tx_queueHandle == NULL)) {
         Error_Handler();
     }
@@ -618,7 +559,7 @@ static void freertos_objects_validate(void)
     }
 
     if ((button_timerHandle        == NULL) || (led_timerHandle     == NULL) ||
-        (lvgl_timerHandle          == NULL) || (buzzer_timerHandle  == NULL) ||
+        (buzzer_timerHandle  == NULL) ||
         (battery_check_timerHandle == NULL)) {
         Error_Handler();
     }

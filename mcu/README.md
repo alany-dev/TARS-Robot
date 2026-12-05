@@ -34,8 +34,8 @@ Release 同理，把 `Debug` 换成 `Release`。
 
 | 配置 | FLASH（text+data） | RAM（data+bss） | CCMRAM |
 |---|---|---|---|
-| Debug | 89108 B（17.00%） | 97008 B（74.01%） | 0 B |
-| Release | 53996 B（10.30%） | 97000 B（74.01%） | 0 B |
+| Debug | 89028 B（16.98%） | 97000 B（74.01%） | 0 B |
+| Release | 53948 B（10.29%） | 96992 B（74.00%） | 0 B |
 
 > 本机并行度用 `-j 2`。`-j 8` 会因 Windows 进程/内存不足失败，症状是
 > `Error -1073741523` 或 `cannot execute ...as.exe: CreateProcess: No such file or directory`。
@@ -67,15 +67,14 @@ mcu/
 ├── cmake/
 │   ├── gcc-arm-none-eabi.cmake # 工具链文件（CubeMX 模板原样）
 │   ├── stm32cubemx/            # 生成层：Core/Drivers/FreeRTOS 源清单
-│   ├── user/                   # 业务层：App/ 与第三方库源清单
-│   └── include_shim/lvgl/      # 大小写兼容垫层（见 §4）
+│   └── user/                   # 业务层：App/ 与第三方库源清单
 ├── Core/                       # CubeMX 生成：启动、外设、中断、RTOS
 ├── Drivers/                    # CMSIS + STM32F4xx HAL
 ├── Middlewares/Third_Party/    # FreeRTOS（CubeMX 生成）
-├── Third_Party/                # LVGL / Fusion / Lw / RTT / U8g2
+├── Third_Party/                # Fusion / Lw / RTT / U8g2
 ├── tests/host/                 # 主机侧单元测试（不参与固件构建）
 └── App/Hiwonder/               # 业务层（CubeMX 不触碰）
-    ├── Chassis/  Misc/  Peripherals/  Portings/  System/  LVGL_UI/
+    ├── Chassis/  Misc/  Peripherals/  Portings/  System/
 ```
 
 **分层原则**：CubeMX 重新生成只覆盖 `Core`/`Drivers`/`Middlewares` 中
@@ -93,47 +92,51 @@ mcu/
 | 开关 | 默认 | 说明 |
 |---|---|---|
 | `ENABLE_IMU` | 1 | IMU 任务 |
-| `ENABLE_LVGL` | 0 | LVGL GUI 任务（开启后 Flash 增长约 150 KB，需重算 RAM） |
 | `ENABLE_SBUS` | 1 | SBUS 遥控接收 |
 | `ENABLE_BLUETOOTH` | 1 | 蓝牙 |
 | `ENABLE_BLUETOOTH_BATTERY_REPORT` | 1 | 蓝牙电压上报 |
 | `ENABLE_BATTERY_LOW_ALARM` | 0 | 低压报警 |
 
-六个开关均已做过**双向构建验证**（取 0 / 取 1 都 `EXIT=0 / warnings=0`），
+五个开关均已做过**双向构建验证**（取 0 / 取 1 都 `EXIT=0 / warnings=0`），
 改开关不会引出隐藏的链接错误。详见 `docs/workflow/decisions.md` 决策 15。
+
+**显示**：SSD1306 128×64 单色 OLED，四线 SPI（SCK=PB13、MOSI=PC3、CS=PD12、
+DC=PD13、RES=PD14），驱动为 U8g2，唯一入口是 `Portings/u8g2_porting.c` 的
+`u8g2_init()`（由 `System/app.c` 的 `app_task_entry()` 调用）。旧 ST7735 彩色屏与
+LVGL 7.11 GUI 已整体移除，工程里不再有第二套显示后端。
 
 **调试辅助**：`main.c` 里的 I2C 总线扫描用 `-DI2C_SCAN_DEBUG=1` 开启（默认不编译，零占用）。
 
 ## 4. 几个必须知道的坑
 
-1. **LVGL 目录名是大写 `LVGL`**，但业务代码里同时有 `#include "lvgl.h"` 与
-   `#include "lvgl/lvgl.h"`。后者在大小写敏感系统（Linux/CI）上会失败，
-   因此 `cmake/include_shim/lvgl/lvgl.h` 提供转发垫层，且**必须排在 `Third_Party` 之前**在
-   include 路径中。垫层内含 `#error` 自检，一旦转发失败会编译报错而不是静默错下去。
-
-2. **`Third_Party/LVGL/porting/lv_port_fs.c` 与 `lv_port_indev.c` 不能编**。
-   它们整体被 `#if 0` 包住，且 include 了仓库里不存在的 `lv_port_*_template.h`。
-   只有 `lv_port_disp.c` 进构建清单。
-
-3. **`App/Hiwonder/Misc/syscall.c` 是 ArmCC/Armclang 专用**（内含
+1. **`App/Hiwonder/Misc/syscall.c` 是 ArmCC/Armclang 专用**（内含
    `#error Unsupported compiler`），GCC 构建必须排除——`cmake/user/CMakeLists.txt`
    已用 `list(REMOVE_ITEM ...)` 处理。printf 重定向由 `App/Hiwonder/Misc/io_retarget.c`
    提供的强定义 `__io_putchar` / `__io_getchar` 负责，走 USART1。
 
-4. **`lwmem` 内存池首段硬编码在 CCM 地址 `0x10000000`**（`Portings/lwmem_porting.c`），
+2. **`lwmem` 内存池首段硬编码在 CCM 地址 `0x10000000`**（`Portings/lwmem_porting.c`），
    顺序不能改（CCM 必须在普通 SRAM 之前，否则初始化失败）。`main.c` 的 `SysInit` 段
    已显式使能 CCM 数据 RAM 时钟，不依赖复位默认值。
 
-5. **`App/Hiwonder/Misc/` 下没有 `SBus.h`**，只有全小写的 `sbus.h`。大小写混写在
+3. **`App/Hiwonder/Misc/` 下没有 `SBus.h`**，只有全小写的 `sbus.h`。大小写混写在
    Windows 上能编过、在 Linux 上直接失败。
+
+4. **直接修改 `freertos.c` 而不改 `.ioc` 会被下次生成打回。** `freertos.c` 是 CubeMX
+   生成层，任务/队列/定时器的定义全部由 `.ioc` 的 `FREERTOS.Tasks01` / `Queues01` /
+   `Timers01` 三行驱动。当前工程已按此原则把 LVGL 遗留的 `gui_task` /
+   `lvgl_event_queue` / `lvgl_timer` 从 `.ioc` 与 `freertos.c` 中同步移除（等价于在 GUI
+   里删掉这三项）。要再增删 RTOS 对象，请走 CubeMX GUI——若手改 `.ioc` 后不重新生成，
+   `.ioc` 与生成代码就会失同步。
 
 ## 5. 已知限制
 
 - **真机未验证**：无 v1.2 板卡与调试器。OLED 点亮、编码器方向、IMU 姿态、SBUS 接收
   都需上板实测。
-- **RAM 余量紧**：74% 已用，剩约 33 KiB。FreeRTOS 堆 20 KiB 已用约 79%。
-  加大业务前先重算，或把大缓冲挪进 CCMRAM（当前占用 0%）。
-  改 `configTOTAL_HEAP_SIZE` 必须同步改 `.ioc`，否则再生成会打回 20480。
+- **RAM 余量紧**：74% 已用，剩约 33 KiB。FreeRTOS 20 KiB 堆当前约用 45%
+  （估算：7 个线程栈合计 7680 B，加队列、信号量、TCB 与控制块；移除 `gui_task`
+  的 6000 B 栈与 `lvgl_event_queue` 之前约 79%）。加大业务前先重算，或把大缓冲
+  挪进 CCMRAM（当前占用 0%）。改 `configTOTAL_HEAP_SIZE` 必须同步改 `.ioc`，
+  否则再生成会打回 20480。
 - **本机 CubeMX 为 6.18.1-RC2**，已用其重新生成工程（固件包 FW_F4 1.28.3）。再生成
   CMake 需 6.12+。
 - `Drivers/CMSIS/DSP` 与 `CMSIS/NN`（15 MB）构建零引用，保留未删。

@@ -15,7 +15,6 @@
 #include "lwrb.h"
 #include "usart.h"
 #include "global.h"
-#include "gui_guider.h"
 #include "packet_reports.h"
 
 #define SBUS_RX_DMA_BUFFER_SIZE 32 /* SBUS DMA 接收缓存长度 */
@@ -106,7 +105,7 @@ static void sbus_dma_receive_event_callback(UART_HandleTypeDef *huart, uint16_t 
 void sbus_rx_task_entry(void *argument)
 {
     /* 原代码在此声明了 lvgl_event_queueHandle 与 sbus_status_disp，但本任务从未使用：
-       LVGL 事件队列由 gui_handle.c 使用；sbus_status_disp 是显示侧的全局副本。
+       两者随 LVGL 显示链路的移除已彻底删除，此处仅记录历史。
        未使用的 extern 声明在链接上无副作用，却会让人误判任务间依赖关系，故移除。 */
 
     static uint8_t buf_temp[32];

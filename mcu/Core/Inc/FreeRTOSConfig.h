@@ -178,11 +178,12 @@ standard names. */
  *   方式 2（比方式 1 更可靠）：任务创建时把整块栈填充为 0xA5，上下文切换时
  *   同时检查栈顶和栈底两个字是否仍为填充值。栈一旦越界就会在"下一次切换"
  *   立即触发 vApplicationStackOverflowHook，而不是等到跑飞之后才莫名其妙地
- *   HardFault。本工程 gui_task 栈高达 6000 B、app_task 2048 B，业务继续加
- *   递归或大局部数组时，这个检查是第一道防线。
+ *   HardFault。本工程 app_task 栈 2048 B，业务继续加递归或大局部数组时，
+ *   这个检查是第一道防线。
  *
  * configUSE_MALLOC_FAILED_HOOK = 1
- *   本工程 FreeRTOS 堆只有 20 KiB，且 8 个线程 + 队列 + 信号量已占用约 79%。
+ *   本工程 FreeRTOS 堆只有 20 KiB，7 个线程的栈合计 7680 B 已占掉大半
+ *   （移除 gui_task 前还要多占 6000 B），余量并不宽裕。
  *   此处钩子与 freertos.c 里的 freertos_objects_validate() 互补：
  *   - 启动期创建失败 → validate 立即 Error_Handler()，指出"堆不够"；
  *   - 运行期再申请（如 lwmem / 动态队列）失败 → 走本钩子，同样定位到根因，

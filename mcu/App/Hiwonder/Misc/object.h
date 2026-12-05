@@ -12,6 +12,8 @@ typedef enum {
 	OBJECT_TYPE_ID_GAMEPAD_STATUS,
 	OBJECT_TYPE_ID_BATTERY_VOLTAGE,
 	OBJECT_TYPE_ID_LVGL_UPDATE,
+	/* LVGL 已从工程移除（旧 ST7735 屏与 LVGL_UI 一并清理）。
+	   该枚举值同样保留不删：见上条，删掉会让后续编号整体位移。 */
 }ObjectTypeIDEnum;
 
 

@@ -144,8 +144,8 @@ int main(void)
    *
    * 背景：本工程的 lwmem 内存池第一段直接指向 CCM 起始地址 0x10000000
    * （见 App/Hiwonder/Portings/lwmem_porting.c 的 lwmem_regions[]），
-   * 而 LVGL 的显示缓冲、控件对象全部经 LWMEM_CCM_MALLOC 从这里分配
-   * （见 Third_Party/LVGL/lv_conf.h 的 LV_MEM_CUSTOM_ALLOC）。
+   * U8g2 的显示缓冲、以及各 Peripheral 对象（舵机/电机/IMU 等）都经
+   * LWMEM_CCM_MALLOC 从这里分配。
    *
    * 风险：CCM 的时钟门控位是 RCC_AHB1ENR 的 bit20（CCMDATARAMEN）。
    * 复位后该位默认为 1，所以"大多数情况下"能直接工作——这正是原始代码
@@ -153,7 +153,7 @@ int main(void)
    *   1) 若将来有 bootloader / 预加载程序改过 RCC->AHB1ENR，或
    *   2) 有人在启动早期调用了 HAL_RCC_DeInit()，
    * 该位会被清零，此后一访问 0x10000000 就触发 BusFault/HardFault，
-   * 且故障现象是"LVGL 初始化到一半死机"，极难联想到时钟门控。
+   * 且故障现象是"外设对象分配后首次访问就死机"，极难联想到时钟门控。
    *
    * 因此这里显式置位，把隐式依赖变成显式契约。HAL 宏内部是 SET_BIT + 回读校验，
    * 重复使能无副作用。（宏定义在 stm32f4xx_hal_rcc_ex.h，经 stm32f4xx_hal.h 引入。）

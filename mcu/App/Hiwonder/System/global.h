@@ -19,8 +19,6 @@
 #include "button.h"
 #include "led.h"
 #include "buzzer.h"
-#include "display.h"
-#include "display_st7735.h"
 #include "encoder_motor.h"
 #include "pid.h"
 #include "log.h"
@@ -36,7 +34,6 @@ extern struct PacketController packet_controller;
 extern ButtonObjectTypeDef *buttons[2];
 extern BuzzerObjectTypeDef *buzzers[1];
 extern LEDObjectTypeDef *leds[1];
-extern DisplayObjectTypeDef *lcd;
 extern IMU_ObjectTypeDef *imus[1];
 extern PWMServoObjectTypeDef *pwm_servos[4];
 extern EncoderMotorObjectTypeDef *motors[4];

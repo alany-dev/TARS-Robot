@@ -48,9 +48,8 @@ extern lwmem_region_t lwmem_regions[];
 /**
  * @brief 重分配 / 查询块大小。
  *
- * 供 LVGL 的自定义内存接口使用（lv_conf.h 的 LV_MEM_CUSTOM_REALLOC /
- * LV_MEM_CUSTOM_GET_SIZE）。注意：lvmem 的 realloc 跨区域搬迁后指针可能
- * 落在另一个 region，调用方只能通过 LWMEM_FREE 释放，不要假设区域不变。
+ * 注意：lwmem 的 realloc 跨区域搬迁后指针可能落在另一个 region，
+ * 调用方只能通过 LWMEM_FREE 释放，不要假设区域不变。
  */
 #define LWMEM_REALLOC(ptr, size)  lwmem_realloc_ex(NULL, NULL, (ptr), (size))
 #define LWMEM_GET_SIZE(ptr)       lwmem_get_size_ex(NULL, (ptr))
