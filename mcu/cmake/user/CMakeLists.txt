@@ -31,8 +31,8 @@ set(RTT_SOURCES
 )
 
 # U8g2 最小闭包：仅 SSD1306 128x64 四线 SPI 单色屏所需。
-# 完整库中 mui/u8log/stdio/capture/其它型号驱动本工程未使用，编入只会浪费 Flash
-# （本工程未开 -ffunction-sections/-gc-sections，未用到的 .o 会实打实占用空间）。
+# 完整库中 mui/u8log/stdio/capture/其它型号驱动本工程未使用，编入只会浪费编译时间。
+# 链接已开 -Wl,--gc-sections（见 cmake/gcc-arm-none-eabi.cmake），未被引用的函数/字体会被丢弃。
 set(U8G2_SOURCES
   ${CMAKE_SOURCE_DIR}/Third_Party/U8g2/u8g2_setup.c
   ${CMAKE_SOURCE_DIR}/Third_Party/U8g2/u8g2_d_setup.c
@@ -53,6 +53,7 @@ set(U8G2_SOURCES
   ${CMAKE_SOURCE_DIR}/Third_Party/U8g2/u8x8_byte.c
   ${CMAKE_SOURCE_DIR}/Third_Party/U8g2/u8x8_cad.c
   ${CMAKE_SOURCE_DIR}/Third_Party/U8g2/u8x8_gpio.c
+  ${CMAKE_SOURCE_DIR}/Third_Party/U8g2/u8x8_8x8.c
   ${CMAKE_SOURCE_DIR}/Third_Party/U8g2/u8x8_d_ssd1306_128x64_noname.c
   ${CMAKE_SOURCE_DIR}/Third_Party/U8g2/u8x8_fonts.c
   ${CMAKE_SOURCE_DIR}/Third_Party/U8g2/u8x8_string.c

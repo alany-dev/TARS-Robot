@@ -4,6 +4,13 @@
 #define ENABLE_IMU  1                     /* IMU 任务是否启动 */
 #define ENABLE_BATTERY_LOW_ALARM        0 /* 低电压报警是否开启 */
 
+/* 上板标定固件开关：
+ * 1 = app_task 起动后直接进入 calib 交互界面（板载 KEY1/KEY2 操作，OLED 显示，
+ *     USART1 打印可直接粘回代码的标定表），此时不跑正常应用逻辑；
+ * 0 = 正常功能固件。
+ * 标定完成后务必改回 0 再烧录正式版本。 */
+#define ENABLE_CALIB 1
+
 
 //#define BATTERY_LOW_ALARM_THRESHOLD 6300  /* 低电压报警阈值, 单位毫伏 */
 #define BATTERY_LOW_ALARM_THRESHOLD 9600

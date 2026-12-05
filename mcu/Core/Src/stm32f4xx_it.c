@@ -24,6 +24,7 @@
 /* USER CODE BEGIN Includes */
 #include "global.h"
 #include "tim.h"
+#include "calib.h"   /* calib_motor_control_bypass：标定固件旁路电机闭环 */
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -437,8 +438,12 @@ void TIM7_IRQHandler(void)
 		encoder_update(motors[1], 0.01, __HAL_TIM_GET_COUNTER(&htim2));
 		encoder_update(motors[2], 0.01, __HAL_TIM_GET_COUNTER(&htim4));
 		encoder_update(motors[3], 0.01, __HAL_TIM_GET_COUNTER(&htim3));
-		for(int i = 0; i < 4; ++i) {
-			encoder_motor_control(motors[i], 0.01);
+		/* 测速部分（encoder_update）始终运行，标定时同样需要实时转速；
+		 * 闭环输出仅在非标定模式下执行，否则手动给定的 PWM 会被 PID 每 10ms 覆盖一次。 */
+		if(!calib_motor_control_bypass) {
+			for(int i = 0; i < 4; ++i) {
+				encoder_motor_control(motors[i], 0.01);
+			}
 		}
     }
   /* USER CODE END TIM7_IRQn 0 */

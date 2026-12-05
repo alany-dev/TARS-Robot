@@ -108,7 +108,10 @@ void motors_init(void)
     __HAL_TIM_CLEAR_IT(&htim3, TIM_IT_UPDATE);
     __HAL_TIM_ENABLE_IT(&htim3, TIM_IT_UPDATE);
     __HAL_TIM_ENABLE(&htim3);
-    HAL_TIM_Encoder_Start(&htim4, TIM_CHANNEL_ALL);
+    /* 生产修复：原先误写成 &htim4。htim4 属于 motor3，这里再 start 一次会让 motor3 的编码器被重复
+       启动，而 motor4 自己的 htim3 从未进入编码器模式，读到的计数器恒为 0，motor4 转速永远为 0。
+       溢出处 TIM3_IRQHandler 用的也是 htim3 / motors[3]，与此处保持一致。 */
+    HAL_TIM_Encoder_Start(&htim3, TIM_CHANNEL_ALL);
 
 
     // 测速更新定时器

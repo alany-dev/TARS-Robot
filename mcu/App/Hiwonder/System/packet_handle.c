@@ -291,7 +291,10 @@ static void packet_pwm_servo_handle(struct PacketRawFrame *frame)
             PWMServoSetMultiPositionCommandTypeDef *cmd = (PWMServoSetMultiPositionCommandTypeDef *)frame->data_and_checksum;
             for(int i = 0; i < cmd->servo_num; ++i) {
                 if(cmd->elements[i].servo_id <= 4) {
-                    pwm_servo_set_position( pwm_servos[cmd->elements[i].servo_id - 1], cmd->elements[i].pulse, cmd->elements[i].pulse );
+                    /* 第二个参数是 duration（ms），不能拿 pulse 顶替：
+                     * pwm_servo_set_position() 会把 duration 钳在 20..30000，
+                     * 传 pulse 会让 1500us 变成 1500ms 的缓动，动作看起来"卡顿、慢半拍"。 */
+                    pwm_servo_set_position( pwm_servos[cmd->elements[i].servo_id - 1], cmd->elements[i].pulse, cmd->duration );
                 }
             }
             break;

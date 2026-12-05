@@ -18,6 +18,7 @@
 #include "packet_reports.h"
 #include "packet_handle.h"
 #include "serial_servo.h"
+#include "calib.h"
 
 
 void buzzers_init(void);
@@ -51,6 +52,13 @@ void app_task_entry(void *argument)
     motors_init();
     pwm_servos_init();
     u8g2_init();
+
+#if ENABLE_CALIB
+    /* 标定固件：跳过正常应用链路，直接进入上板标定界面（不返回） */
+    calib_init();
+    calib_task();
+#endif
+
 	serial_servo_init();
     leds_init();
     buzzers_init();

@@ -93,16 +93,55 @@ mcu/
 |---|---|---|
 | `ENABLE_IMU` | 1 | IMU 任务 |
 | `ENABLE_BATTERY_LOW_ALARM` | 0 | 低压报警 |
+| `ENABLE_CALIB` | 1 | **上板标定固件**（见 3.1 节）。做完标定务必改回 0 |
 
-两个开关均已做过**双向构建验证**（取 0 / 取 1 都 `EXIT=0 / warnings=0`），
-改开关不会引出隐藏的链接错误。详见 `docs/workflow/decisions.md` 决策 15。
+`ENABLE_IMU` / `ENABLE_BATTERY_LOW_ALARM` 两个开关均已做过**双向构建验证**（取 0 / 取 1
+都 `EXIT=0 / warnings=0`），改开关不会引出隐藏的链接错误。详见
+`docs/workflow/decisions.md` 决策 15。
 原有 `ENABLE_SBUS` / `ENABLE_BLUETOOTH` / `ENABLE_BLUETOOTH_BATTERY_REPORT`
 三个开关连同功能一起移除，见第 5 节。
+
+### 3.1 上板标定固件（`ENABLE_CALIB=1`）
+
+舵机脉宽、电机转向、`MOTOR_ENABLE` 极性这些只能上板实测的量，靠一份内嵌在固件里的
+交互界面完成标定，不依赖上位机。代码在 `App/Hiwonder/System/calib.c` / `calib.h`，
+`app_task_entry()` 里 `motors_init(); pwm_servos_init(); u8g2_init();` 之后按开关
+进入 `calib_init() / calib_task()`（`calib_task()` 不返回，正常应用链路被跳过）。
+
+**按键**：KEY1、KEY2 两块板载按键，按下为低电平（`button_porting.c` 里 `^ 1` 归一化）。
+标定直接读 GPIO，不走 `button_porting` 的按键对象，因此不会向上位机上报 `PACKET_FUNC_KEY`。
+
+| 手势 | 作用 |
+|---|---|
+| KEY1 短按 | 未选路时进入**舵机**模式；已选路时切到下一路（1→2→3→4→1） |
+| KEY2 短按 | 未选路时进入**电机**模式；已选路时当前路 +细调量 |
+| KEY1 / KEY2 长按 | 连续负向 / 正向步进（前 5 次用细调量，之后自动切粗调量加速） |
+| KEY1 + KEY2 同时按住 0.9 s | 打印整表 + 复位（舵机：回 1500 并清空 min/max；电机：PWM 归 0、编码器计数清零） |
+
+**舵机模式**（`CALIB_MODE_SERVO`）：细调 ±10 µs、粗调 ±50 µs，范围钳在 500–2500 µs。
+屏幕显示 `SERVO n/4`、当前脉宽 `P`、已探到的上下限 `LO/HI` 与行程 `SPAN`。
+探到卡死位置就往回退 100–200 µs 留机械余量，再按双键打印整张表。
+
+**电机模式**（`CALIB_MODE_MOTOR`）：细调 ±100、粗调 ±200，旁路 PID 直接写 PWM
+（`motors[i]->set_pulse()`），范围 ±1000。屏幕显示 `PWM`、`RPS`、编码器累计 `CNT`、
+`MOTOR_ENABLE` 读到的电平 `EN`。进电机模式时置 `calib_motor_control_bypass = 1`，
+`TIM7_IRQHandler` 据此跳过 `encoder_motor_control()`，否则闭环每 10 ms 会把手动
+给定的 PWM 覆盖成 PID 输出。测速（`encoder_update()`）始终运行。
+
+**串口输出**：`printf` 走 `__io_putchar` → USART1（115200 8N1），每动作一行即时打印，
+双键按住时打印可直接粘回代码的表。newlib-nano 不带 `%f`，`rps` 按千分之一整数输出。
+
+**标定结果落点**：舵机上下限写进底盘/舵机移植层的常量（不要改 `pwm_servo.c` 本身，
+那是通用驱动）；电机 `ticks_per_circle` 写进 `Portings/motors_param.h` 的对应电机型号。
 
 **显示**：SSD1306 128×64 单色 OLED，四线 SPI（SCK=PB13、MOSI=PC3、CS=PD12、
 DC=PD13、RES=PD14），驱动为 U8g2，唯一入口是 `Portings/u8g2_porting.c` 的
 `u8g2_init()`（由 `System/app.c` 的 `app_task_entry()` 调用）。旧 ST7735 彩色屏与
 LVGL 7.11 GUI 已整体移除，工程里不再有第二套显示后端。
+U8g2 的源文件清单在 `cmake/user/CMakeLists.txt` 的 `U8G2_SOURCES`，是**手写最小闭包**
+而非 glob：用到 `u8g2_DrawStr` 就必须包含 `u8x8_8x8.c`（`u8x8_utf8_init` /
+`u8x8_ascii_next` 在里面），漏了会在链接期报 undefined reference。只画线框/矩形时
+不会暴露，所以这个坑要等到第一次画字符串才踩到。
 
 **调试辅助**：`main.c` 里的 I2C 总线扫描用 `-DI2C_SCAN_DEBUG=1` 开启（默认不编译，零占用）。
 
@@ -137,7 +176,7 @@ LVGL 7.11 GUI 已整体移除，工程里不再有第二套显示后端。
     自检矩形完整显示，2026-12-05）。这一条同时证明了 SPI2 时钟/引脚、CS/DC/RES
     时序、U8g2 setup 与缓冲尺寸、`u8g2_m_16_8_f` 的 1024 B 全链路正确。
   - 待验：编码器方向与计数、IMU 姿态、舵机口分配与角度限位、电机转向与
-    `MOTOR_ENABLE`(PD3) 极性。
+    `MOTOR_ENABLE`(PD3) 极性——后三项由第 3.1 节的标定固件完成。
 - **RAM 余量紧**：73% 已用，剩约 34 KiB。FreeRTOS 20 KiB 堆当前约用 40%
   （估算：5 个线程栈合计 5120 B，加队列、信号量、TCB 与控制块；移除 `gui_task`
   的 6000 B 栈、`lvgl_event_queue`、`sbus_rx_task` 与 `bluetooth_task` 之前约 79%）。
