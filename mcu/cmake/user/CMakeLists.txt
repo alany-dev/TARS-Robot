@@ -94,10 +94,8 @@ file(GLOB_RECURSE APP_SOURCES CONFIGURE_DEPENDS
 # 在 GCC 下必须排除；GCC 的 printf 重定向由 Misc/io_retarget.c 提供。
 list(REMOVE_ITEM APP_SOURCES ${CMAKE_SOURCE_DIR}/App/Hiwonder/Misc/syscall.c)
 
-set(USB_HOST_SOURCES
-  ${CMAKE_SOURCE_DIR}/USB_HOST/App/usb_host.c
-  ${CMAKE_SOURCE_DIR}/USB_HOST/Target/usbh_conf.c
-)
+# USB_HOST 应用层由 CubeMX 生成层（cmake/stm32cubemx/CMakeLists.txt）登记，
+# 此处不再重复，否则同一目标里会出现两份源文件登记。
 
 target_sources(${CMAKE_PROJECT_NAME} PRIVATE
   ${LVGL_SOURCES}
@@ -106,7 +104,6 @@ target_sources(${CMAKE_PROJECT_NAME} PRIVATE
   ${RTT_SOURCES}
   ${U8G2_SOURCES}
   ${APP_SOURCES}
-  ${USB_HOST_SOURCES}
 )
 
 target_include_directories(${CMAKE_PROJECT_NAME} PRIVATE

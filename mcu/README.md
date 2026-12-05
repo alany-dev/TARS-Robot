@@ -58,7 +58,7 @@ cmake --build build
 mcu/
 ├── CMakeLists.txt              # 工程入口（CubeMX "只生成一次"，可改）
 ├── CMakePresets.json           # Debug / Release 预设
-├── STM32F407VETX_FLASH.ld      # 链接脚本（按 CubeMX 6.18 权威脚本）
+├── STM32F407xx_FLASH.ld        # 链接脚本（CubeMX 6.18.1 生成）
 ├── RosRobotControllerM4.ioc    # 硬件事实源，CubeMX 可打开
 ├── .mxproject                  # CubeMX 辅助元数据
 ├── cmake/
@@ -132,8 +132,8 @@ mcu/
 - **RAM 余量紧**：75% 已用，剩约 32 KiB。FreeRTOS 堆 20 KiB 已用约 79%。
   加大业务前先重算，或把大缓冲挪进 CCMRAM（当前占用 0%）。
   改 `configTOTAL_HEAP_SIZE` 必须同步改 `.ioc`，否则再生成会打回 20480。
-- **本机 CubeMX 为 6.8.1-RC4，无 CMake 模板**。工程结构依据本机 3 个 CubeMX 6.18
-  真实产物。要用 CubeMX 再生成 CMake 需 6.12+。
+- **本机 CubeMX 为 6.18.1-RC2**，已用其重新生成工程（固件包 FW_F4 1.28.3）。再生成
+  CMake 需 6.12+。
 - `Drivers/CMSIS/DSP` 与 `CMSIS/NN`（15 MB）构建零引用，保留未删。
 
 ## 6. 相关文档

@@ -382,7 +382,7 @@ void EXTI15_10_IRQHandler(void)
     extern osSemaphoreId_t IMU_data_readyHandle;
     if(__HAL_GPIO_EXTI_GET_IT(IMU_ITR_Pin) != RESET) {	//是否为IMU中断引脚信号
         __HAL_GPIO_EXTI_CLEAR_IT(IMU_ITR_Pin);	//清除IMU中断引脚信号
-		//发送信号量
+		    //发送信号量
         osSemaphoreRelease(IMU_data_readyHandle);
     }
   /* USER CODE END EXTI15_10_IRQn 0 */
